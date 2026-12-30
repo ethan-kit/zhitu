@@ -20,10 +20,13 @@ from __future__ import annotations
 
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import html as html_mod
 import json
+import os
 import pathlib
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -79,6 +82,12 @@ def set_style(html_text: str, style: str) -> str:
     return html_text.replace("<html", f'<html data-style="{style}"', 1)
 
 
+def set_nonce(html_text: str, nonce: str) -> str:
+    if 'data-zhitu-nonce="' in html_text:
+        return re.sub(r'data-zhitu-nonce="[^"]*"', f'data-zhitu-nonce="{nonce}"', html_text, count=1)
+    return html_text.replace("<html", f'<html data-zhitu-nonce="{nonce}"', 1)
+
+
 def inspect_runtime(
     browser: str,
     html_path: pathlib.Path,
@@ -86,6 +95,8 @@ def inspect_runtime(
     h: int,
     strict: bool = False,
     allow_crossings: bool = False,
+    expected_nonce: str = "",
+    profile_dir: pathlib.Path | None = None,
 ) -> tuple[tuple[int, int], list[dict]]:
     """Run headless Chrome --dump-dom to get exact auto-fit (w, h) + runtime geometry audit issues."""
     cmd = [
@@ -97,8 +108,10 @@ def inspect_runtime(
         f"--window-size={w},{max(h, 1600)}",
         "--virtual-time-budget=2500",
         "--dump-dom",
-        html_path.resolve().as_uri(),
     ]
+    if profile_dir is not None:
+        cmd.append(f"--user-data-dir={profile_dir}")
+    cmd.append(html_path.resolve().as_uri())
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     except subprocess.TimeoutExpired as exc:
@@ -122,6 +135,15 @@ def inspect_runtime(
         }]
 
     meta = json.loads(mm.group(1))
+    if expected_nonce and meta.get("nonce") != expected_nonce:
+        return (real_w, real_h), [{
+            "severity": "ERROR",
+            "code": "E-MISSING-RUNTIME-AUDIT",
+            "message": (
+                "Runtime audit nonce mismatch (static/forged audit tags detected). "
+                "Build diagrams from assets/template.html."
+            ),
+        }]
     real_w = int(meta.get("width", w))
     real_h = int(meta.get("height", h))
     issues: list[dict] = json.loads(ma.group(1))
@@ -150,7 +172,15 @@ def inspect_runtime(
     return (real_w, real_h), issues
 
 
-def screenshot_html(browser: str, html_path: pathlib.Path, out_png: pathlib.Path, w: int, h: int, scale: int) -> None:
+def screenshot_html(
+    browser: str,
+    html_path: pathlib.Path,
+    out_png: pathlib.Path,
+    w: int,
+    h: int,
+    scale: int,
+    profile_dir: pathlib.Path | None = None,
+) -> None:
     out_png.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         browser,
@@ -162,8 +192,10 @@ def screenshot_html(browser: str, html_path: pathlib.Path, out_png: pathlib.Path
         f"--window-size={w},{h}",
         "--virtual-time-budget=2500",
         f"--screenshot={out_png}",
-        html_path.resolve().as_uri(),
     ]
+    if profile_dir is not None:
+        cmd.append(f"--user-data-dir={profile_dir}")
+    cmd.append(html_path.resolve().as_uri())
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     except subprocess.TimeoutExpired as exc:
@@ -173,7 +205,14 @@ def screenshot_html(browser: str, html_path: pathlib.Path, out_png: pathlib.Path
     print(f"OK [png {scale}x {w}x{h}] -> {out_png} ({out_png.stat().st_size} bytes)")
 
 
-def export_pdf(browser: str, html_path: pathlib.Path, out_pdf: pathlib.Path, w: int, h: int) -> None:
+def export_pdf(
+    browser: str,
+    html_path: pathlib.Path,
+    out_pdf: pathlib.Path,
+    w: int,
+    h: int,
+    profile_dir: pathlib.Path | None = None,
+) -> None:
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     # Inject exact @page dimensions so Chrome exports a single unclipped vector page
     raw_html = html_path.read_text(encoding="utf-8")
@@ -194,8 +233,10 @@ def export_pdf(browser: str, html_path: pathlib.Path, out_pdf: pathlib.Path, w: 
         "--virtual-time-budget=2500",
         "--no-pdf-header-footer",
         f"--print-to-pdf={out_pdf}",
-        pdf_tmp.resolve().as_uri(),
     ]
+    if profile_dir is not None:
+        cmd.append(f"--user-data-dir={profile_dir}")
+    cmd.append(pdf_tmp.resolve().as_uri())
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     except subprocess.TimeoutExpired as exc:
@@ -269,8 +310,9 @@ def render_one_style(
     req_w = args.width or dw
     with tempfile.TemporaryDirectory() as td:
         td_path = pathlib.Path(td)
+        nonce = secrets.token_hex(8)
         audit_html = td_path / f"{base}-audit.html"
-        audit_html.write_text(html_text, encoding="utf-8")
+        audit_html.write_text(set_nonce(html_text, nonce), encoding="utf-8")
         (auto_w, auto_h), rt_issues = inspect_runtime(
             browser,
             audit_html,
@@ -278,6 +320,8 @@ def render_one_style(
             args.height or dh,
             strict=args.strict,
             allow_crossings=args.allow_crossings,
+            expected_nonce=nonce,
+            profile_dir=td_path / "prof-audit",
         )
         w = args.width or auto_w
         h = args.height or auto_h
@@ -316,20 +360,37 @@ def render_one_style(
         if args.single:
             if not args.out:
                 raise SystemExit("--single requires --out")
-            screenshot_html(browser, audit_html, args.out, w, h, args.scale)
+            screenshot_html(browser, audit_html, args.out, w, h, args.scale, profile_dir=td_path / "prof-single")
             if args.pdf:
-                export_pdf(browser, audit_html, args.out.with_suffix(".pdf"), w, h)
+                export_pdf(browser, audit_html, args.out.with_suffix(".pdf"), w, h, profile_dir=td_path / "prof-single-pdf")
             return 0
 
         emitted: dict[str, pathlib.Path] = {}
-        for mode in ("light", "dark"):
+        tasks: list[tuple[str, pathlib.Path, pathlib.Path, pathlib.Path]] = []
+        for idx, mode in enumerate(("light", "dark")):
             tmp_html = td_path / f"{base}-{mode}.html"
             tmp_html.write_text(set_mode(html_text, mode), encoding="utf-8")
             out_png = out_dir / f"{base}-{mode}.png"
-            screenshot_html(browser, tmp_html, out_png, w, h, args.scale)
             emitted[mode] = out_png
+            tasks.append(("png", tmp_html, out_png, td_path / f"prof-png-{idx}"))
             if args.pdf:
-                export_pdf(browser, tmp_html, out_dir / f"{base}-{mode}.pdf", w, h)
+                tasks.append(("pdf", tmp_html, out_dir / f"{base}-{mode}.pdf", td_path / f"prof-pdf-{idx}"))
+
+        def run_one(t: tuple[str, pathlib.Path, pathlib.Path, pathlib.Path]) -> None:
+            kind, src_h, dst_p, prof = t
+            if kind == "png":
+                screenshot_html(browser, src_h, dst_p, w, h, args.scale, profile_dir=prof)
+            else:
+                export_pdf(browser, src_h, dst_p, w, h, profile_dir=prof)
+
+        workers = max(1, min(args.jobs, len(tasks)))
+        if workers == 1:
+            for t in tasks:
+                run_one(t)
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as ex:
+                list(ex.map(run_one, tasks))
+
         if args.html and "light" in emitted and "dark" in emitted:
             write_interactive_html(emitted["light"], emitted["dark"], out_dir / f"{base}.html", base)
     return 0
@@ -346,6 +407,7 @@ def main() -> int:
     ap.add_argument("--width", type=int, help="Override viewport width in px")
     ap.add_argument("--height", type=int, help="Override viewport height in px (default: auto-fit)")
     ap.add_argument("--scale", "-s", type=int, default=2, help="Device scale factor (default: 2)")
+    ap.add_argument("--jobs", "-j", type=int, default=min(3, os.cpu_count() or 2), help="Concurrent browser renders (default: min(3, CPUs))")
     ap.add_argument("--pdf", action="store_true", help="Also export vector PDF (on-demand)")
     ap.add_argument("--html", action="store_true", help="Also emit interactive pan/zoom Light/Dark HTML viewer (on-demand)")
     ap.add_argument("--strict", action="store_true", help="Treat all runtime WARN as ERROR")
@@ -361,6 +423,25 @@ def main() -> int:
     if args.both:
         if args.single:
             ap.error("--both cannot be combined with --single")
+        if args.jobs > 1:
+            with ThreadPoolExecutor(max_workers=min(2, args.jobs)) as ex:
+                futs = [
+                    ex.submit(
+                        render_one_style,
+                        browser,
+                        set_style(html_text, style),
+                        f"{args.input.name} [style={style}]",
+                        out_dir / style,
+                        base,
+                        args,
+                    )
+                    for style in ("apple", "google")
+                ]
+                rcs = [f.result() for f in futs]
+            for rc in rcs:
+                if rc != 0:
+                    return rc
+            return 0
         for style in ("apple", "google"):
             styled_html = set_style(html_text, style)
             rc = render_one_style(

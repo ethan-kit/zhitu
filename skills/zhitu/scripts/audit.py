@@ -50,6 +50,12 @@ class ZhituHTMLInspector(HTMLParser):
         self.cards: list[tuple[str, set[str], str]] = []
         self.nodes: list[str] = []
         self.gantt_bars: list[tuple[str, str]] = []
+        self.gantt_rows: list[tuple[int, int, int]] = []  # (row_idx, sum_span, expected_cols)
+        self._gantt_cols_stack: list[int | None] = []
+        self._gantt_div_depth = 0
+        self._in_gantt_row_depth: int | None = None
+        self._cur_row_span_sum = 0
+        self._cur_row_expected: int | None = None
         self.has_legend = False
         self.legend_swatches: set[str] = set()
         self.has_footer = False
@@ -88,6 +94,19 @@ class ZhituHTMLInspector(HTMLParser):
                 self.legend_swatches.add("default")
         if "footer" in classes:
             self.has_footer = True
+        if tag == "div":
+            self._gantt_div_depth += 1
+            if "gantt-grid" in classes:
+                m_cols = re.search(r"--gantt-cols\s*:\s*(\d+)", style_attr)
+                has_custom_tpl = "grid-template-columns" in style_attr.lower()
+                self._gantt_cols_stack.append(None if has_custom_tpl else (int(m_cols.group(1)) if m_cols else None))
+            elif "gantt-row" in classes and self._gantt_cols_stack and self._gantt_cols_stack[-1] is not None:
+                self._in_gantt_row_depth = self._gantt_div_depth
+                self._cur_row_span_sum = 0
+                self._cur_row_expected = self._gantt_cols_stack[-1]
+            elif "gantt-cell" in classes and self._in_gantt_row_depth is not None:
+                m_span = re.search(r"grid-column\s*:\s*[^;]*span\s+(\d+)", style_attr, re.IGNORECASE)
+                self._cur_row_span_sum += int(m_span.group(1)) if m_span else 1
         if "gantt-bar" in classes:
             self._in_gantt_bar = True
             self._cur_gantt_text = []
@@ -113,6 +132,13 @@ class ZhituHTMLInspector(HTMLParser):
         if self._in_gantt_bar and tag in ("div", "span"):
             self.gantt_bars.append(("gantt-bar", "".join(self._cur_gantt_text).strip()))
             self._in_gantt_bar = False
+        if tag == "div":
+            if self._in_gantt_row_depth is not None and self._gantt_div_depth == self._in_gantt_row_depth:
+                if self._cur_row_expected is not None:
+                    self.gantt_rows.append((len(self.gantt_rows) + 1, self._cur_row_span_sum, self._cur_row_expected))
+                self._in_gantt_row_depth = None
+                self._cur_row_expected = None
+            self._gantt_div_depth = max(0, self._gantt_div_depth - 1)
 
     def handle_data(self, data: str) -> None:
         if self._in_edges_script:
@@ -214,10 +240,19 @@ def audit_html(path: pathlib.Path, strict: bool = False) -> list[Issue]:
             )
         )
 
-    # 7. [E-EMPTY-GANTT-BAR]
+    # 7. [E-EMPTY-GANTT-BAR] & [E-GANTT-COL-MISMATCH]
     for idx, (_, txt) in enumerate(p.gantt_bars):
         if not txt:
             issues.append(Issue("ERROR", "E-EMPTY-GANTT-BAR", f"Gantt bar #{idx} is empty. Include concise duration/deliverable text."))
+    for r_idx, span_sum, expected in p.gantt_rows:
+        if span_sum != expected:
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "E-GANTT-COL-MISMATCH",
+                    f"Gantt row #{r_idx} has {span_sum} column slot(s) across .gantt-cell children, expected {expected} (--gantt-cols: {expected}).",
+                )
+            )
 
     # 8. [E-INTERNAL-META-LEAK]
     for chunk in p.text_chunks:

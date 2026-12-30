@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import json
 import pathlib
 import re
@@ -327,7 +328,8 @@ def fetch_brand_html(brand: str, color_override: str | None = None, use_cache: b
 def main() -> int:
     ap = argparse.ArgumentParser(description="zhitu MIT semantic & brand icon helper")
     ap.add_argument("name", nargs="?", help="Built-in semantic icon name")
-    ap.add_argument("--brand", help="Resolve official brand logo (local cache -> curated CDN -> online search)")
+    ap.add_argument("--brand", help="Resolve single brand icon (local cache -> curated CDN -> online search)")
+    ap.add_argument("--brands", help="Comma-separated brand names to fetch concurrently (returns JSON map)")
     ap.add_argument("--search", help="Search official brand SVGs online (svgl.app + Iconify)")
     ap.add_argument("--color", help="Optional hex color override for monochrome SVG")
     ap.add_argument("--no-cache", action="store_true", help="Do not read or write local icons/ cache")
@@ -352,6 +354,21 @@ def main() -> int:
         else:
             for h in hits:
                 print(f"  [{h['source']}] {h['name']} -> {h['url']}")
+        return 0
+
+    if args.brands:
+        names = [b.strip() for b in args.brands.split(",") if b.strip()]
+        if not names:
+            sys.exit("Error: --brands requires at least one brand name.")
+        results: dict[str, str] = {}
+        try:
+            with ThreadPoolExecutor(max_workers=min(4, len(names))) as ex:
+                futs = {n: ex.submit(fetch_brand_html, n, args.color, not args.no_cache) for n in names}
+                for n, fut in futs.items():
+                    results[n] = fut.result()
+        except Exception as exc:
+            sys.exit(f"Error: {exc}")
+        print(json.dumps(results, ensure_ascii=False, indent=2))
         return 0
 
     if args.brand:

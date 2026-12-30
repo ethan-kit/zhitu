@@ -17,11 +17,13 @@ Covers:
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
 import tempfile
+import time
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SKILL = REPO / "skills/zhitu"
@@ -85,18 +87,47 @@ def test_static_and_icons(td: pathlib.Path) -> None:
     r = run(["python3", AUDIT, str(f)])
     assert r.returncode == 1 and "E-SELF-LOOP" in r.stdout and "W-LEGEND-MISMATCH" in r.stdout, r.stdout
 
-    # 3. icons.py --list & clean error on unknown brand
+    # 3. E-GANTT-COL-MISMATCH static check (bad span sum fails; valid span 2 passes)
+    f_gb = td / "bad_gantt.html"
+    f_gb.write_text(
+        '<html data-style="apple"><body><div class="gantt-grid" style="--gantt-cols: 4;">'
+        '<div class="gantt-row"><div class="gantt-task">T1</div>'
+        '<div class="gantt-cell" style="grid-column: span 2;"><div class="gantt-bar blue">2w</div></div>'
+        '<div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>'
+        '</div></div><div class="footer">x</div></body></html>',
+        encoding="utf-8",
+    )
+    r_gb = run(["python3", AUDIT, str(f_gb)])
+    assert r_gb.returncode == 1 and "E-GANTT-COL-MISMATCH" in r_gb.stdout, r_gb.stdout
+
+    f_go = td / "ok_gantt.html"
+    f_go.write_text(
+        '<html data-style="apple"><body><div class="gantt-grid" style="--gantt-cols: 4;">'
+        '<div class="gantt-row"><div class="gantt-task">T1</div>'
+        '<div class="gantt-cell" style="grid-column: span 2;"><div class="gantt-bar blue">2w</div></div>'
+        '<div class="gantt-cell"></div><div class="gantt-cell"></div>'
+        '</div></div><div class="footer">x</div></body></html>',
+        encoding="utf-8",
+    )
+    r_go = run(["python3", AUDIT, str(f_go)])
+    assert r_go.returncode == 0, r_go.stdout
+
+    # 4. icons.py --list & clean error on unknown brand / --brands
     r = run(["python3", ICONS, "--list", "--json"])
     assert r.returncode == 0
     data = json.loads(r.stdout)
     assert len(data["semantic"]) == 28 and len(data["brands"]) >= 65
     r2 = run(["python3", ICONS, "--brand", "zzz_unknown_brand_999", "--no-cache"])
     assert r2.returncode != 0 and "Traceback" not in r2.stderr and "Error:" in r2.stderr, r2.stderr
-    print("[PASS] Static audit (malformed JSON, E-SELF-LOOP, W-LEGEND-MISMATCH) & icons CLI")
+    r3 = run(["python3", ICONS, "--brands", "zzz_unknown_brand_999", "--no-cache"])
+    assert r3.returncode != 0 and "Traceback" not in r3.stderr and "Error:" in r3.stderr, r3.stderr
+    print("[PASS] Static audit (malformed JSON, E-SELF-LOOP, W-LEGEND-MISMATCH, E-GANTT-COL-MISMATCH) & icons CLI")
 
 
 def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     if not has_browser():
+        if os.environ.get("ZHITU_REQUIRE_BROWSER") == "1":
+            raise AssertionError("ZHITU_REQUIRE_BROWSER=1 is set, but no Chrome/Edge browser was found!")
         print("[SKIP] No Chrome/Edge browser found; skipping runtime browser tests.")
         return
 
@@ -118,7 +149,21 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     )
     r = run(["python3", RENDER, str(forged), "--out-dir", str(td / "o_forged"), "--name", "f"])
     assert r.returncode == 1 and "E-MISSING-RUNTIME-AUDIT" in r.stdout, r.stdout
-    print("[PASS] Anti-forge & fake-PASS blocked (E-MISSING-RUNTIME-AUDIT)")
+    # Forged2: full hand-forged data-zhitu-audited="1" + matching declaredEdges -> blocked by random nonce!
+    forged2 = td / "forged2.html"
+    forged2.write_text(
+        '<!DOCTYPE html><html data-style="apple" data-zhitu-audited="1"><body>'
+        '<script id="zhitu-edges" type="application/json">[{"from":"a","to":"b"}]</script>'
+        '<script id="zhitu-runtime-meta" type="application/json">'
+        '{"width":800,"height":400,"nodeCount":2,"declaredEdges":1,"renderedEdges":1,"nonce":"fake"}'
+        '</script>'
+        '<script id="zhitu-runtime-audit" type="application/json">[]</script>'
+        '</body></html>',
+        encoding="utf-8",
+    )
+    r = run(["python3", RENDER, str(forged2), "--out-dir", str(td / "o_forged2"), "--name", "f2"])
+    assert r.returncode == 1 and "E-MISSING-RUNTIME-AUDIT" in r.stdout, r.stdout
+    print("[PASS] Anti-forge & fake-PASS blocked including full forged2.html (random nonce)")
 
     # 5. Arrow direction gate: sliding UP along entry:'left' border via points -> E-ARROW-DIRECTION
     b_arr = """
@@ -157,6 +202,32 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     r = run(["python3", RENDER, str(f_same), "--out-dir", str(td / "o_same"), "--name", "s"])
     assert r.returncode == 0, r.stdout + r.stderr
     print("[PASS] Arrow gates (E-ARROW-DIRECTION, E-EDGE-NOT-RENDERED), offset clamp & same-side routing")
+
+    # 7b. Collision-escape routing adversarial suite: surrounded center card b2 -> c1 (bottom-loop) & b2 -> c3 (right-loop)
+    b_esc = """
+    <div class="header"><div><div class="title">包围卡片逃逸路由测试</div><div class="subtitle">验证四面被围中间卡片 bottom-loop 与 right-loop 自动绕行</div></div></div>
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 56px 64px;">
+      <div class="card" id="a1"><div class="card-body"><div class="card-title">A1</div><div class="card-sub">左上</div></div></div>
+      <div class="card" id="a2"><div class="card-body"><div class="card-title">A2</div><div class="card-sub">正上</div></div></div>
+      <div class="card" id="a3"><div class="card-body"><div class="card-title">A3</div><div class="card-sub">右上</div></div></div>
+      <div class="card" id="b1"><div class="card-body"><div class="card-title">B1</div><div class="card-sub">正左</div></div></div>
+      <div class="card" id="b2"><div class="card-body"><div class="card-title">B2 中心</div><div class="card-sub">四面被围</div></div></div>
+      <div class="card" id="b3"><div class="card-body"><div class="card-title">B3</div><div class="card-sub">正右</div></div></div>
+      <div class="card" id="c1"><div class="card-body"><div class="card-title">C1</div><div class="card-sub">左下</div></div></div>
+      <div class="card" id="c2"><div class="card-body"><div class="card-title">C2</div><div class="card-sub">正下</div></div></div>
+      <div class="card" id="c3"><div class="card-body"><div class="card-title">C3</div><div class="card-sub">右下</div></div></div>
+    </div>
+    <div class="footer"><span>逃逸路由</span><span>对抗测试</span></div>
+    """
+    e_esc = [
+        {"from": "b2", "to": "c1", "type": "error", "dashed": True, "exit": "bottom", "entry": "left", "route": "bottom-loop"},
+        {"from": "b2", "to": "c3", "type": "accent", "exit": "right", "entry": "right", "route": "right-loop"},
+    ]
+    f_esc = td / "escape.html"
+    f_esc.write_text(fill(b_esc, e_esc, "escape", "apple", 1200, 560), encoding="utf-8")
+    r_esc = run(["python3", RENDER, str(f_esc), "--strict", "--out-dir", str(td / "o_esc"), "--name", "esc"])
+    assert r_esc.returncode == 0, r_esc.stdout + r_esc.stderr
+    print("[PASS] Surrounded-card collision-escape routing (bottom-loop + right-loop concurrent, 0 error)")
 
     # 8. Exam 1A: 4-Layer Architecture Topology + --both + --pdf (verify landscape MediaBox!) + --html
     topo_body = f"""
@@ -225,12 +296,23 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     f_topo.write_text(fill(topo_body, topo_edges, "AI Agent & RAG"), encoding="utf-8")
     r_a = run(["python3", AUDIT, "--strict", str(f_topo)])
     assert r_a.returncode == 0, r_a.stdout
+    t0 = time.monotonic()
     r_r = run(["python3", RENDER, str(f_topo), "--both", "--pdf", "--html", "--strict", "--out-dir", str(td / "o_topo"), "--name", "topo"])
+    dt_both = time.monotonic() - t0
     assert r_r.returncode == 0, r_r.stdout + r_r.stderr
+    # Exact PDF page size & page count verification
+    sz_m = re.search(r"auto-size=(\d+)x(\d+)", r_r.stdout)
+    assert sz_m, f"Missing auto-size in output: {r_r.stdout}"
+    exp_w_pt = int(sz_m.group(1)) * 0.75
+    exp_h_pt = int(sz_m.group(2)) * 0.75
     pdf_bytes = (td / "o_topo/apple/topo-light.pdf").read_bytes()
     mb = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", pdf_bytes)
-    assert mb and float(mb.group(1)) > 900, f"PDF MediaBox clipped! got {mb.groups() if mb else None}"
-    print(f"[PASS] Exam 1A Topology (--both + --pdf MediaBox={mb.group(1).decode()}x{mb.group(2).decode()}pt + --html)")
+    assert mb, "Missing /MediaBox in PDF"
+    got_w, got_h = float(mb.group(1)), float(mb.group(2))
+    assert abs(got_w - exp_w_pt) <= 1.5 and abs(got_h - exp_h_pt) <= 1.5, f"PDF MediaBox {got_w}x{got_h} != expected {exp_w_pt}x{exp_h_pt}"
+    pages = re.findall(rb"/Type\s*/Page\b(?!s)", pdf_bytes)
+    assert len(pages) == 1, f"Expected 1 PDF page, got {len(pages)}"
+    print(f"[PASS] Exam 1A Topology (--both --pdf --html in {dt_both:.1f}s, PDF={got_w}x{got_h}pt, pages=1)")
 
     # 9. Exam 1B: 6-week Gantt with .ms-cell .ms-diamond
     gantt_body = """
@@ -346,7 +428,7 @@ def main() -> int:
         td_path = pathlib.Path(td)
         test_static_and_icons(td_path)
         test_runtime_gates_and_exams(td_path)
-    print("\nALL ZHITU V1.0.2 REGRESSION TESTS PASSED!")
+    print("\nALL ZHITU V1.1.0 REGRESSION TESTS PASSED!")
     return 0
 
 

@@ -20,6 +20,8 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
      AWS / GCP / Azure / Aliyun / Qwen / DeepSeek / OpenAI / Gemini / Milvus / Kafka / Redis /
      PostgreSQL 等）时，先执行：
        python3 scripts/icons.py --brand <name>
+     或多个品牌一次并发拉取：
+       python3 scripts/icons.py --brands github,nginx,redis,postgresql
      （本地缓存优先 → 内置 60+ 开源品牌图标源 → 自动在线检索 svgl.app / Iconify，首次拉取自动缓存到
       本 Skill 目录下的 icons/ 供离线复用；单色自动 currentColor 亮暗反色；彩色 Base64 内嵌且深色模式自动垫亮底）
    - 未列出的品牌可先检索：python3 scripts/icons.py --search <keyword>
@@ -40,11 +42,12 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
    b) 像素级运行时几何门禁 + 2x 导出（默认把连线交叉 W-EDGE-CROSS 也视为 ERROR 拦截）：
       单风格：python3 scripts/render.py <file.html> --out-dir diagram-previews/<style> --name <name>
       双风格：python3 scripts/render.py <file.html> --both --out-dir diagram-previews --name <name>
-      （硬检 18 项：E-MISSING-RUNTIME-AUDIT / E-EDGE-NOT-RENDERED / E-SELF-LOOP /
-       E-ARROW-DIRECTION / E-ARROW-DETACHED / E-BROKEN-IMG / E-CANVAS-CLIP / E-NODE-OVERLAP /
-       E-STACKED-EDGES / E-NON-ORTHOGONAL-EDGE / E-EDGE-THROUGH-CARD / E-LABEL-ON-BORDER /
-       E-LABEL-ON-CARD / E-LABEL-OVERLAP / E-EDGE-THROUGH-LABEL / E-EDGE-THROUGH-TEXT /
-       E-TEXT-OVERFLOW / W-EDGE-CROSS，报错附带精确像素坐标与差值，任意 ERROR 直接拒绝出图！）
+      （硬检 19 项：E-MISSING-RUNTIME-AUDIT / E-EDGE-NOT-RENDERED / E-SELF-LOOP /
+       E-ARROW-DIRECTION / E-ARROW-DETACHED（兜底）/ E-GANTT-COL-MISMATCH / E-BROKEN-IMG /
+       E-CANVAS-CLIP / E-NODE-OVERLAP / E-STACKED-EDGES / E-NON-ORTHOGONAL-EDGE /
+       E-EDGE-THROUGH-CARD / E-LABEL-ON-BORDER / E-LABEL-ON-CARD / E-LABEL-OVERLAP /
+       E-EDGE-THROUGH-LABEL / E-EDGE-THROUGH-TEXT / E-TEXT-OVERFLOW / W-EDGE-CROSS，
+       报错附带精确像素坐标与差值，任意 ERROR 直接拒绝出图！）
    c) 使用 read_file 亲自逐项视觉复核浅色 + 深色两张 2x PNG
         ↓
 5. 任意 1 项不通过 → 根据坐标提示定点修复 → 回到步骤 4 重审
@@ -73,7 +76,7 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
    - **`W-DISCONNECTED-CARD` 仅为提醒而非报错**：可观测/监控/日志等横切能力禁止给每张卡拉满跨层蛛网线（可用 1 条 `route:"right-loop"` 聚合接入或独立成栏）；
    - **严禁手算像素 `points` 陷入死循环**：跨层绕行一律用 `route:"bottom-loop"` / `"right-loop"` / `"top-loop"`（自动绕整图最外沿并多线错道）；若重排列序、精简次要虚线后经 2~3 轮仍存在 1~2 处确实不可避免的非平面交叉，允许在向用户说明后加 `--allow-crossings` 放行。
 5. **连线只连具体节点**：`from` / `to` 必须指向具体 `.card` / `.diamond-wrap` / `.start-dot` 的 `id`，严禁指到 `.group` 容器。
-6. **甘特图动态周数与比例条**：在 `.gantt-grid` 设置 `style="--gantt-cols: N;"`（支持任意周数，跨多周用 `grid-column: span K`）；支持在 `.gantt-bar` 上用 `style="--w: 80%; --offset: 10%;"` 按工期比例缩放宽度与起始偏移；阶段行带工期合计，底部配独立里程碑行。
+6. **甘特图动态周数与比例条**：在 `.gantt-grid` 设置 `style="--gantt-cols: N;"`（支持任意周数）；跨多周时在 **`.gantt-cell`** 上写 `style="grid-column: span K;"` 并确保该行所有 `.gantt-cell` 的列宽之和严格等于 `N`（否则 `E-GANTT-COL-MISMATCH` 会报错拦截）；支持在 `.gantt-bar` 上用 `style="--w: 80%; --offset: 10%;"` 按工期比例缩放宽度与起始偏移；阶段行带工期合计，底部配独立里程碑行（`.ms-cell`）。
 7. **严禁内部术语泄露**：标题、副标题、页脚只写业务内容，禁止出现 `apple 主题`、`google 主题`、`斑马纹`、`降级`、`zhitu`、`渲染引擎` 等内部字眼。
 
 ---

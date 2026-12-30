@@ -1,12 +1,27 @@
 # Changelog
 
+## v1.1.0 (2026-12-30)
+
+- **碰撞感知逃逸路由（`template.html`）**：
+  - `bottom-loop` / `top-loop` / `right-loop` / `left-loop` 升级为基于真实卡片碰撞检测的起点/终点对称逃逸路由，被四面包围的中间层卡片自动走层间空隙滑向最近画布外沿，多逃逸环路共享错道计数防叠线。
+- **并发提速与批量图标（`render.py` + `icons.py`）**：
+  - `render.py` 支持并发渲染（`--jobs`，默认 `min(3, CPU 核数)`），每个 Chrome 进程分配独立临时 `--user-data-dir` 防锁冲突，保持 `--virtual-time-budget=2500` 稳定性；
+  - `icons.py` 新增 `--brands a,b,c` 批量并发拉取（并发上限 4、缓存优先、输出 JSON）。
+- **甘特防错列双检与随机 Nonce 防伪造（`audit.py` + `template.html` + `render.py`）**：
+  - 静态 `audit.py` 与运行时 `template.html` 双重新增 `E-GANTT-COL-MISMATCH`，按 `sum(span) == --gantt-cols` 精确校验并检测 `.gantt-task` 列位偏移，彻底杜绝跨周甘特错列；
+  - `render.py` 注入随机 `data-zhitu-nonce` 并由模板脚本动态回写至 `#zhitu-runtime-meta`，彻底堵死全套手写静态伪造审计标签。
+- **门面升级与 CI**：
+  - 收录 CodeGate 3 菱形流程图（Google）与 7 状态机（Apple）共 4 张 2x 效果图，补全 README 全 4 大图型展示（浅色展开 + 深色折叠）；
+  - 新增 `README.en.md` 中英双语互跳；新增 `.github/workflows/test.yml` CI（配置 Chrome + `ZHITU_REQUIRE_BROWSER=1`，拒绝无浏览器假绿）；
+  - `tests/test_zhitu.py` 新增碰撞逃逸对抗测试、甘特错列测试、随机 Nonce 防伪造测试与精确 PDF 宽高/页数断言。
+
 ## v1.0.2 (2026-12-30)
 
 - **箭头门禁三件套与路由器收尾加固（`template.html`）**：
   - 新增 `E-ARROW-DIRECTION`（末段必须严格沿入口法线进边）、`E-ARROW-DETACHED`（终点距目标边框 ≤ 2px 且在边区间内）、`E-EDGE-NOT-RENDERED`（声明边数必须等于实际渲染 `<path>` 数）；
   - `inferSides()` 升级为分组方位优先（左组→右组永远 `right→left`，上组→下组永远 `bottom→top`），消除高画布下箭头朝上误判；
   - `exitOffset` / `entryOffset` 自动 clamp 到 `[0.08, 0.92]`；同侧进出（`left→left` 等）走外侧不穿卡；`right-loop` / `left-loop` 统一支持 `lane` 参数（默认 `16`）；
-  - 静态与运行时均新增 `E-SELF-LOOP`（自环边）与 `W-LEGEND-MISMATCH`（图例与实际边类型不一致），`E-CANVAS-CLIP` 补充检查卡片右/底越界。
+  - 静态新增 `W-LEGEND-MISMATCH`（图例与实际边类型不一致），静态与运行时均新增 `E-SELF-LOOP`（自环边），`E-CANVAS-CLIP` 补充检查卡片右/底越界。
 - **`--pdf` 裁切修复、跨平台与防伪造（`render.py`）**：
   - 导出 PDF 前自动注入 `@page { size: {w}px {h}px; margin: 0 }`，输出完整 1 页精确尺寸矢量 PDF，解决宽图右侧裁切；
   - 所有 Chrome `subprocess.run` 补齐 `encoding="utf-8", errors="replace"`，修复中文 Windows 解码风险；`--html` 标题增加 `html.escape()`；
