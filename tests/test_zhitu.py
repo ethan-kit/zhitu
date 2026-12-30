@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-zhitu v1.0.2 automated regression test suite (offline, zero third-party deps).
+zhitu v1.1.1 automated regression test suite (offline, zero third-party deps).
 
 Covers:
   - Static audit: malformed #zhitu-edges, E-SELF-LOOP, W-LEGEND-MISMATCH
@@ -111,6 +111,18 @@ def test_static_and_icons(td: pathlib.Path) -> None:
     )
     r_go = run(["python3", AUDIT, str(f_go)])
     assert r_go.returncode == 0, r_go.stdout
+
+    # 3b. Default 6-column Gantt mismatch (no --gantt-cols specified, 7 cells -> E-GANTT-COL-MISMATCH)
+    f_g6 = td / "bad_gantt_default6.html"
+    f_g6.write_text(
+        '<html data-style="apple"><body><div class="gantt-grid">'
+        '<div class="gantt-row"><div class="gantt-task">T1</div>'
+        + '<div class="gantt-cell"></div>' * 7
+        + '</div></div><div class="footer">x</div></body></html>',
+        encoding="utf-8",
+    )
+    r_g6 = run(["python3", AUDIT, str(f_g6)])
+    assert r_g6.returncode == 1 and "E-GANTT-COL-MISMATCH" in r_g6.stdout, r_g6.stdout
 
     # 4. icons.py --list & clean error on unknown brand / --brands
     r = run(["python3", ICONS, "--list", "--json"])
@@ -227,7 +239,29 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     f_esc.write_text(fill(b_esc, e_esc, "escape", "apple", 1200, 560), encoding="utf-8")
     r_esc = run(["python3", RENDER, str(f_esc), "--strict", "--out-dir", str(td / "o_esc"), "--name", "esc"])
     assert r_esc.returncode == 0, r_esc.stdout + r_esc.stderr
-    print("[PASS] Surrounded-card collision-escape routing (bottom-loop + right-loop concurrent, 0 error)")
+
+    # 7c. top-loop (with back-side entry:'bottom') + left-loop on surrounded center card
+    e_esc2 = [
+        {"from": "b2", "to": "a1", "type": "accent", "exit": "top", "entry": "bottom", "route": "top-loop"},
+        {"from": "b2", "to": "c1", "type": "default", "exit": "left", "entry": "left", "route": "left-loop"},
+    ]
+    f_esc2 = td / "escape2.html"
+    f_esc2.write_text(fill(b_esc, e_esc2, "escape2", "apple", 1200, 560), encoding="utf-8")
+    r_esc2 = run(["python3", RENDER, str(f_esc2), "--strict", "--out-dir", str(td / "o_esc2"), "--name", "esc2"])
+    assert r_esc2.returncode == 0, r_esc2.stdout + r_esc2.stderr
+
+    # 7d. 3 concurrent bottom-loops in tight 28px vertical gap (tests edge-lane compression + collision-verified escapeY)
+    b_tight = b_esc.replace("gap: 56px 64px;", "gap: 28px 64px;")
+    e_tight = [
+        {"from": "b2", "to": "c1", "type": "error", "dashed": True, "exit": "bottom", "entry": "left", "route": "bottom-loop"},
+        {"from": "b3", "to": "c1", "type": "default", "exit": "bottom", "entry": "left", "route": "bottom-loop"},
+        {"from": "a3", "to": "b1", "type": "accent", "exit": "right", "entry": "left", "route": "bottom-loop"},
+    ]
+    f_tight = td / "escape_tight.html"
+    f_tight.write_text(fill(b_tight, e_tight, "tight", "apple", 1200, 520), encoding="utf-8")
+    r_tight = run(["python3", RENDER, str(f_tight), "--allow-crossings", "--out-dir", str(td / "o_tight"), "--name", "tight"])
+    assert r_tight.returncode == 0, r_tight.stdout + r_tight.stderr
+    print("[PASS] Surrounded-card collision-escape routing (all 4 loops + back-side entry + 3x tight gap)")
 
     # 8. Exam 1A: 4-Layer Architecture Topology + --both + --pdf (verify landscape MediaBox!) + --html
     topo_body = f"""
@@ -428,7 +462,7 @@ def main() -> int:
         td_path = pathlib.Path(td)
         test_static_and_icons(td_path)
         test_runtime_gates_and_exams(td_path)
-    print("\nALL ZHITU V1.1.0 REGRESSION TESTS PASSED!")
+    print("\nALL ZHITU V1.1.1 REGRESSION TESTS PASSED!")
     return 0
 
 

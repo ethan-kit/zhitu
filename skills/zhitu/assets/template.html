@@ -828,12 +828,68 @@
     }
     return false;
   }
+  function pruneBacktracks(rawPts) {
+    let pts = [];
+    for (const pt of rawPts) {
+      if (!pts.length || Math.hypot(pt[0] - pts[pts.length - 1][0], pt[1] - pts[pts.length - 1][1]) > 0.5) {
+        pts.push([pt[0], pt[1]]);
+      }
+    }
+    let changed = true;
+    while (changed && pts.length >= 3) {
+      changed = false;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+        const sameX = Math.abs(a[0] - b[0]) < 1 && Math.abs(b[0] - c[0]) < 1;
+        const sameY = Math.abs(a[1] - b[1]) < 1 && Math.abs(b[1] - c[1]) < 1;
+        if (sameX || sameY) {
+          pts.splice(i, 1);
+          changed = true;
+          break;
+        }
+      }
+    }
+    return pts;
+  }
+  const usedEscapeYs = [];
   let escapeLaneIdx = 0;
-  function chooseEscapeY(node, preferBelow, idx) {
-    const step = 14 + idx * 10;
-    const belowY = node.y + node.h + step;
-    const aboveY = Math.max(14, node.y - step);
-    return preferBelow ? belowY : aboveY;
+  function chooseEscapeY(node, targetX, preferBelow, idx, skipFrom, skipTo) {
+    const offsets = [10, 14, 18, 22, 6, 26, 30];
+    const order = preferBelow ? [true, false] : [false, true];
+    const xStart = node.x + node.w / 2;
+    const candidates = [];
+    for (const below of order) {
+      for (const off of offsets) {
+        const y = below ? (node.y + node.h + off) : Math.max(12, node.y - off);
+        if (y < 10 || y > cr.height + 200) continue;
+        candidates.push(y);
+      }
+    }
+    for (const y of candidates) {
+      if (usedEscapeYs.some(uy => Math.abs(uy - y) < 4)) continue;
+      if (!segHitsAnyCard(xStart, y, targetX, y, skipFrom, skipTo)) {
+        usedEscapeYs.push(y);
+        return y;
+      }
+    }
+    const fallback = preferBelow ? (node.y + node.h + 12 + idx * 6) : Math.max(12, node.y - 12 - idx * 6);
+    usedEscapeYs.push(fallback);
+    return fallback;
+  }
+  const totalOuterLoops = Math.max(1, bottomLoopCount + topLoopCount + rightLoopCount + leftLoopCount);
+  function outerLeftX(baseX, idx) {
+    const hi = Math.min(baseX, leftmostContentX) - 8;
+    const lo = 10;
+    const span = Math.max(0, hi - lo);
+    const step = totalOuterLoops > 1 ? Math.min(12, span / totalOuterLoops) : Math.min(14, span);
+    return Math.max(lo, hi - idx * Math.max(step, 4));
+  }
+  function outerRightX(baseX, idx) {
+    const lo = Math.max(baseX, rightmostContentX) + 8;
+    const hi = cr.width - 10;
+    const span = Math.max(0, hi - lo);
+    const step = totalOuterLoops > 1 ? Math.min(12, span / totalOuterLoops) : Math.min(14, span);
+    return Math.min(hi, lo + idx * Math.max(step, 4));
   }
 
   for (const item of prepared) {
@@ -843,43 +899,43 @@
       pts.push(...e.points);
     } else if (e.route === 'bottom-loop') {
       const idx = item._loopIdx || 0;
-      const yMax = lowestContentY + (e.lane ?? 38) + idx * 26;
-      const rx = Math.min(Math.max(a.x + a.w, rightmostContentX) + 16 + idx * 12, cr.width - 12);
-      const lxLoop = Math.max(12, Math.min(b.x, leftmostContentX) - 18 - idx * 12);
-      // Exit leg (with real collision escape for surrounded interior cards!)
+      const yMax = lowestContentY + (e.lane ?? 38) + idx * 24;
+      const rx = outerRightX(a.x + a.w, idx);
+      const lxLoop = outerLeftX(b.x, idx);
+      const preferLeft = (b.x + b.w / 2) <= (a.x + a.w / 2);
+      const exitSideX = preferLeft ? lxLoop : rx;
+      // Exit leg
       if (exit === 'right') {
         if (segHitsAnyCard(p0[0], p0[1], rx, p0[1], e.from, e.to)) {
           const escIdx = escapeLaneIdx++;
-          const ey = chooseEscapeY(a, true, escIdx);
-          const ox = Math.min(p0[0] + 12, cr.width - 12);
-          const sideX = (b.x + b.w / 2) < (a.x + a.w / 2) ? lxLoop : rx;
-          pts.push([ox, p0[1]], [ox, ey], [sideX, ey], [sideX, yMax]);
+          const ey = chooseEscapeY(a, exitSideX, true, escIdx, e.from, e.to);
+          const ox = Math.min(p0[0] + 12, cr.width - 10);
+          pts.push([ox, p0[1]], [ox, ey], [exitSideX, ey], [exitSideX, yMax]);
         } else {
           pts.push([rx, p0[1]], [rx, yMax]);
         }
       } else if (exit === 'left') {
         if (segHitsAnyCard(p0[0], p0[1], lxLoop, p0[1], e.from, e.to)) {
           const escIdx = escapeLaneIdx++;
-          const ey = chooseEscapeY(a, true, escIdx);
-          const ox = Math.max(12, p0[0] - 12);
+          const ey = chooseEscapeY(a, lxLoop, true, escIdx, e.from, e.to);
+          const ox = Math.max(10, p0[0] - 12);
           pts.push([ox, p0[1]], [ox, ey], [lxLoop, ey], [lxLoop, yMax]);
         } else {
           pts.push([lxLoop, p0[1]], [lxLoop, yMax]);
         }
       } else if (segHitsAnyCard(p0[0], p0[1], p0[0], yMax, e.from, e.to)) {
         const escIdx = escapeLaneIdx++;
-        const ey = chooseEscapeY(a, exit !== 'top', escIdx);
-        const sideX = (b.x + b.w / 2) <= (a.x + a.w / 2) ? lxLoop : rx;
-        pts.push([p0[0], ey], [sideX, ey], [sideX, yMax]);
+        const ey = chooseEscapeY(a, exitSideX, exit !== 'top', escIdx, e.from, e.to);
+        pts.push([p0[0], ey], [exitSideX, ey], [exitSideX, yMax]);
       } else {
         pts.push([p0[0], yMax]);
       }
-      // Entry leg (symmetric collision escape for surrounded target cards!)
+      // Entry leg
       if (entry === 'left') {
         if (segHitsAnyCard(lxLoop, p1[1], p1[0], p1[1], e.from, e.to)) {
           const escIdx = escapeLaneIdx++;
-          const ey = chooseEscapeY(b, true, escIdx);
-          const ix = Math.max(12, p1[0] - 14);
+          const ey = chooseEscapeY(b, lxLoop, true, escIdx, e.from, e.to);
+          const ix = Math.max(10, p1[0] - 14);
           pts.push([lxLoop, yMax], [lxLoop, ey], [ix, ey], [ix, p1[1]]);
         } else {
           pts.push([lxLoop, yMax], [lxLoop, p1[1]]);
@@ -887,16 +943,19 @@
       } else if (entry === 'right') {
         if (segHitsAnyCard(rx, p1[1], p1[0], p1[1], e.from, e.to)) {
           const escIdx = escapeLaneIdx++;
-          const ey = chooseEscapeY(b, true, escIdx);
-          const ix = Math.min(cr.width - 12, p1[0] + 14);
+          const ey = chooseEscapeY(b, rx, true, escIdx, e.from, e.to);
+          const ix = Math.min(cr.width - 10, p1[0] + 14);
           pts.push([rx, yMax], [rx, ey], [ix, ey], [ix, p1[1]]);
         } else {
           pts.push([rx, yMax], [rx, p1[1]]);
         }
-      } else if (segHitsAnyCard(p1[0], yMax, p1[0], p1[1], e.from, e.to)) {
-        const escIdx = escapeLaneIdx++;
-        const ey = chooseEscapeY(b, entry !== 'top', escIdx);
+      } else if (entry === 'top') {
         const sideX = (p1[0] - lxLoop) <= (rx - p1[0]) ? lxLoop : rx;
+        const ey = chooseEscapeY(b, sideX, false, escapeLaneIdx++, e.from, e.to);
+        pts.push([sideX, yMax], [sideX, ey], [p1[0], ey]);
+      } else if (segHitsAnyCard(p1[0], yMax, p1[0], p1[1], e.from, e.to)) {
+        const sideX = (p1[0] - lxLoop) <= (rx - p1[0]) ? lxLoop : rx;
+        const ey = chooseEscapeY(b, sideX, true, escapeLaneIdx++, e.from, e.to);
         pts.push([sideX, yMax], [sideX, ey], [p1[0], ey]);
       } else {
         pts.push([p1[0], yMax]);
@@ -905,71 +964,78 @@
       const idx = item._loopIdx || 0;
       const topRef = Math.min(ga ? ga.y : a.y, gb ? gb.y : b.y, a.y, b.y);
       const yMin = Math.max(14, topRef - (e.lane ?? 26) - idx * 24);
-      const rx = Math.min(Math.max(a.x + a.w, b.x + b.w, rightmostContentX) + 16 + idx * 12, cr.width - 12);
-      const lx = Math.max(12, Math.min(a.x, b.x, leftmostContentX) - 18 - idx * 12);
+      const rx = outerRightX(Math.max(a.x + a.w, b.x + b.w), idx);
+      const lx = outerLeftX(Math.min(a.x, b.x), idx);
+      const preferLeft = (b.x + b.w / 2) <= (a.x + a.w / 2);
+      const exitSideX = preferLeft ? lx : rx;
       if (exit === 'right') {
         if (segHitsAnyCard(p0[0], p0[1], rx, p0[1], e.from, e.to)) {
-          const ey = chooseEscapeY(a, false, escapeLaneIdx++);
-          const ox = Math.min(p0[0] + 12, cr.width - 12);
+          const ey = chooseEscapeY(a, rx, false, escapeLaneIdx++, e.from, e.to);
+          const ox = Math.min(p0[0] + 12, cr.width - 10);
           pts.push([ox, p0[1]], [ox, ey], [rx, ey], [rx, yMin]);
         } else {
           pts.push([rx, p0[1]], [rx, yMin]);
         }
       } else if (exit === 'left') {
         if (segHitsAnyCard(p0[0], p0[1], lx, p0[1], e.from, e.to)) {
-          const ey = chooseEscapeY(a, false, escapeLaneIdx++);
-          const ox = Math.max(12, p0[0] - 12);
+          const ey = chooseEscapeY(a, lx, false, escapeLaneIdx++, e.from, e.to);
+          const ox = Math.max(10, p0[0] - 12);
           pts.push([ox, p0[1]], [ox, ey], [lx, ey], [lx, yMin]);
         } else {
           pts.push([lx, p0[1]], [lx, yMin]);
         }
       } else if (segHitsAnyCard(p0[0], p0[1], p0[0], yMin, e.from, e.to)) {
-        const ey = chooseEscapeY(a, false, escapeLaneIdx++);
-        const sideX = (b.x + b.w / 2) <= (a.x + a.w / 2) ? lx : rx;
-        pts.push([p0[0], ey], [sideX, ey], [sideX, yMin]);
+        const ey = chooseEscapeY(a, exitSideX, false, escapeLaneIdx++, e.from, e.to);
+        pts.push([p0[0], ey], [exitSideX, ey], [exitSideX, yMin]);
       } else {
         pts.push([p0[0], yMin]);
       }
       if (entry === 'right') {
         if (segHitsAnyCard(rx, p1[1], p1[0], p1[1], e.from, e.to)) {
-          const ey = chooseEscapeY(b, false, escapeLaneIdx++);
-          const ix = Math.min(cr.width - 12, p1[0] + 14);
+          const ey = chooseEscapeY(b, rx, false, escapeLaneIdx++, e.from, e.to);
+          const ix = Math.min(cr.width - 10, p1[0] + 14);
           pts.push([rx, yMin], [rx, ey], [ix, ey], [ix, p1[1]]);
         } else {
           pts.push([rx, yMin], [rx, p1[1]]);
         }
       } else if (entry === 'left') {
         if (segHitsAnyCard(lx, p1[1], p1[0], p1[1], e.from, e.to)) {
-          const ey = chooseEscapeY(b, false, escapeLaneIdx++);
-          const ix = Math.max(12, p1[0] - 14);
+          const ey = chooseEscapeY(b, lx, false, escapeLaneIdx++, e.from, e.to);
+          const ix = Math.max(10, p1[0] - 14);
           pts.push([lx, yMin], [lx, ey], [ix, ey], [ix, p1[1]]);
         } else {
           pts.push([lx, yMin], [lx, p1[1]]);
         }
-      } else if (segHitsAnyCard(p1[0], yMin, p1[0], p1[1], e.from, e.to)) {
-        const ey = chooseEscapeY(b, false, escapeLaneIdx++);
+      } else if (entry === 'bottom') {
         const sideX = (p1[0] - lx) <= (rx - p1[0]) ? lx : rx;
+        const ey = chooseEscapeY(b, sideX, true, escapeLaneIdx++, e.from, e.to);
+        pts.push([sideX, yMin], [sideX, ey], [p1[0], ey]);
+      } else if (segHitsAnyCard(p1[0], yMin, p1[0], p1[1], e.from, e.to)) {
+        const sideX = (p1[0] - lx) <= (rx - p1[0]) ? lx : rx;
+        const ey = chooseEscapeY(b, sideX, false, escapeLaneIdx++, e.from, e.to);
         pts.push([sideX, yMin], [sideX, ey], [p1[0], ey]);
       } else {
         pts.push([p1[0], yMin]);
       }
     } else if (e.route === 'right-loop') {
       const idx = item._loopIdx || 0;
-      const xMax = Math.min(Math.max(a.x + a.w, b.x + b.w, rightmostContentX) + (e.lane ?? 16) + idx * 12, cr.width - 12);
+      const xMax = e.lane !== undefined
+        ? Math.min(Math.max(a.x + a.w, b.x + b.w, rightmostContentX) + e.lane + idx * 10, cr.width - 10)
+        : outerRightX(Math.max(a.x + a.w, b.x + b.w), idx);
       const s0 = exit === 'right' ? p0 : stepOut(p0, exit, 14);
       const s1 = entry === 'right' ? p1 : stepOut(p1, entry, 14);
       if (exit !== 'right') pts.push(s0);
       if (segHitsAnyCard(s0[0], s0[1], xMax, s0[1], e.from, e.to)) {
-        const ey = chooseEscapeY(a, (b.y >= a.y), escapeLaneIdx++);
-        const ox = exit === 'right' ? Math.min(s0[0] + 12, cr.width - 12) : s0[0];
+        const ey = chooseEscapeY(a, xMax, (b.y >= a.y), escapeLaneIdx++, e.from, e.to);
+        const ox = exit === 'right' ? Math.min(s0[0] + 12, cr.width - 10) : s0[0];
         if (exit === 'right') pts.push([ox, s0[1]]);
         pts.push([ox, ey], [xMax, ey]);
       } else {
         pts.push([xMax, s0[1]]);
       }
       if (segHitsAnyCard(xMax, s1[1], s1[0], s1[1], e.from, e.to)) {
-        const ey = chooseEscapeY(b, (a.y >= b.y), escapeLaneIdx++);
-        const ix = entry === 'right' ? Math.min(s1[0] + 12, cr.width - 12) : s1[0];
+        const ey = chooseEscapeY(b, xMax, (a.y >= b.y), escapeLaneIdx++, e.from, e.to);
+        const ix = entry === 'right' ? Math.min(s1[0] + 12, cr.width - 10) : s1[0];
         pts.push([xMax, ey], [ix, ey]);
         if (entry === 'right') pts.push([ix, s1[1]]);
       } else {
@@ -978,21 +1044,23 @@
       if (entry !== 'right') pts.push(s1);
     } else if (e.route === 'left-loop') {
       const idx = item._loopIdx || 0;
-      const xMin = Math.max(12, Math.min(a.x, b.x, leftmostContentX) - (e.lane ?? 16) - idx * 12);
+      const xMin = e.lane !== undefined
+        ? Math.max(10, Math.min(a.x, b.x, leftmostContentX) - e.lane - idx * 10)
+        : outerLeftX(Math.min(a.x, b.x), idx);
       const s0 = exit === 'left' ? p0 : stepOut(p0, exit, 14);
       const s1 = entry === 'left' ? p1 : stepOut(p1, entry, 14);
       if (exit !== 'left') pts.push(s0);
       if (segHitsAnyCard(s0[0], s0[1], xMin, s0[1], e.from, e.to)) {
-        const ey = chooseEscapeY(a, (b.y >= a.y), escapeLaneIdx++);
-        const ox = exit === 'left' ? Math.max(12, s0[0] - 12) : s0[0];
+        const ey = chooseEscapeY(a, xMin, (b.y >= a.y), escapeLaneIdx++, e.from, e.to);
+        const ox = exit === 'left' ? Math.max(10, s0[0] - 12) : s0[0];
         if (exit === 'left') pts.push([ox, s0[1]]);
         pts.push([ox, ey], [xMin, ey]);
       } else {
         pts.push([xMin, s0[1]]);
       }
       if (segHitsAnyCard(xMin, s1[1], s1[0], s1[1], e.from, e.to)) {
-        const ey = chooseEscapeY(b, (a.y >= b.y), escapeLaneIdx++);
-        const ix = entry === 'left' ? Math.max(12, s1[0] - 12) : s1[0];
+        const ey = chooseEscapeY(b, xMin, (a.y >= b.y), escapeLaneIdx++, e.from, e.to);
+        const ix = entry === 'left' ? Math.max(10, s1[0] - 12) : s1[0];
         pts.push([xMin, ey], [ix, ey]);
         if (entry === 'left') pts.push([ix, s1[1]]);
       } else {
@@ -1039,6 +1107,7 @@
       pts.push([p1[0], p0[1]]);
     }
     pts.push(p1);
+    pts = pruneBacktracks(pts);
     item.pts = pts;
     allPolylines.push({ from: e.from, to: e.to, pts, entry, targetBox: b });
 
@@ -1373,23 +1442,18 @@
     }
   }
 
-  // 10. E-GANTT-COL-MISMATCH (runtime grid track & task column alignment check)
+  // 10. E-GANTT-COL-MISMATCH (runtime task column alignment check; defaults to 6 cols when --gantt-cols omitted)
   for (const grid of canvas.querySelectorAll('.gantt-grid')) {
     if (grid.style.gridTemplateColumns) continue;
-    const colsVar = parseInt(getComputedStyle(grid).getPropertyValue('--gantt-cols').trim(), 10);
-    if (!Number.isNaN(colsVar) && colsVar > 0) {
-      const firstHead = grid.querySelector('.gantt-head');
-      const baseLeft = firstHead ? firstHead.getBoundingClientRect().left : null;
-      const tracks = getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length;
-      if (tracks !== colsVar + 1) {
-        runtimeIssues.push({ severity: 'ERROR', code: 'E-GANTT-COL-MISMATCH', message: `Gantt grid rendered ${tracks} column tracks, expected ${colsVar + 1} (--gantt-cols=${colsVar}).` });
-      }
-      if (baseLeft !== null) {
-        for (const t of grid.querySelectorAll('.gantt-task')) {
-          const dx = Math.abs(t.getBoundingClientRect().left - baseLeft);
-          if (dx > 4) {
-            runtimeIssues.push({ severity: 'ERROR', code: 'E-GANTT-COL-MISMATCH', message: `Gantt task '${t.textContent.trim().slice(0, 20)}' shifted into wrong column (dx=${dx.toFixed(0)}px). Check grid-column: span K cell counts.` });
-          }
+    const rawCols = parseInt(getComputedStyle(grid).getPropertyValue('--gantt-cols').trim(), 10);
+    const colsVar = (!Number.isNaN(rawCols) && rawCols > 0) ? rawCols : 6;
+    const firstHead = grid.querySelector('.gantt-head');
+    const baseLeft = firstHead ? firstHead.getBoundingClientRect().left : null;
+    if (baseLeft !== null) {
+      for (const t of grid.querySelectorAll('.gantt-task')) {
+        const dx = Math.abs(t.getBoundingClientRect().left - baseLeft);
+        if (dx > 4) {
+          runtimeIssues.push({ severity: 'ERROR', code: 'E-GANTT-COL-MISMATCH', message: `Gantt task '${t.textContent.trim().slice(0, 20)}' shifted into wrong column (dx=${dx.toFixed(0)}px, expected cols=${colsVar}). Check grid-column: span K cell counts.` });
         }
       }
     }

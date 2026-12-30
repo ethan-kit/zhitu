@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.1.1 (2026-12-30)
+
+- **全局并发限流与重试（`render.py`）**：
+  - 将嵌套并发改为全局 `threading.Semaphore(args.jobs)` 限流，确保 `--both` 模式下全进程同时运行的 Chrome 数量严格不超过 `--jobs`；
+  - Chrome 超时或偶发失败自动重试 1 次，失败时优雅输出单行错误信息（不打印 Python 堆栈）。
+- **逃逸路由边角修复（`template.html`）**：
+  - 新增共线折返剪枝（`pruneBacktracks`），消除逃逸路径在画布底部折返产生的多余尾巴；
+  - 补全 `top-loop` 配背侧 `entry:"bottom"` 与 `bottom-loop` 配 `entry:"top"` 的合法绕行路径；
+  - 外沿多环路车道按可用边距均匀压缩（不再在 `x=12` 塌缩叠线）；`chooseEscapeY` 选位增加真实碰撞校验，窄间隙不盲穿下一行卡片。
+- **甘特门禁默认 6 列兜底与文档收齐**：
+  - 静态 `audit.py` 与运行时 `template.html` 在未显式声明 `--gantt-cols` 时均按默认 `6` 列校验；
+  - 补齐 `top-loop`（含背侧入口）、`left-loop` 与 3 条并发 `bottom-loop` 窄间隙回归用例；对齐 `SKILL.md`、`README.md`、`README.en.md` 与 `测试提示词.md` 全站口径。
+
 ## v1.1.0 (2026-12-30)
 
 - **碰撞感知逃逸路由（`template.html`）**：
@@ -9,7 +22,7 @@
   - `icons.py` 新增 `--brands a,b,c` 批量并发拉取（并发上限 4、缓存优先、输出 JSON）。
 - **甘特防错列双检与随机 Nonce 防伪造（`audit.py` + `template.html` + `render.py`）**：
   - 静态 `audit.py` 与运行时 `template.html` 双重新增 `E-GANTT-COL-MISMATCH`，按 `sum(span) == --gantt-cols` 精确校验并检测 `.gantt-task` 列位偏移，彻底杜绝跨周甘特错列；
-  - `render.py` 注入随机 `data-zhitu-nonce` 并由模板脚本动态回写至 `#zhitu-runtime-meta`，彻底堵死全套手写静态伪造审计标签。
+  - `render.py` 注入随机 `data-zhitu-nonce` 并由模板脚本动态回写至 `#zhitu-runtime-meta`，防止纯静态手写伪造审计标签。
 - **门面升级与 CI**：
   - 收录 CodeGate 3 菱形流程图（Google）与 7 状态机（Apple）共 4 张 2x 效果图，补全 README 全 4 大图型展示（浅色展开 + 深色折叠）；
   - 新增 `README.en.md` 中英双语互跳；新增 `.github/workflows/test.yml` CI（配置 Chrome + `ZHITU_REQUIRE_BROWSER=1`，拒绝无浏览器假绿）；

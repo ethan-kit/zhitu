@@ -18,7 +18,7 @@
 Paste this prompt into any Skill-capable AI Agent (WorkBuddy, Codex, Cursor, Antigravity, Doubao, etc.):
 
 ```text
-Please install the zhitu Skill from https://github.com/ethan-kit/zhitu (core directory: skills/zhitu/, default branch main or tag v1.1.0)
+Please install the zhitu Skill from https://github.com/ethan-kit/zhitu (core directory: skills/zhitu/, default branch main or tag v1.1.1)
 into my global skills directory, and verify that Python 3 and Chrome / Edge are available on this machine
 (zhitu exports 2x PNGs directly via headless browser with zero extra apps or pip/npm dependencies).
 After installing, run `python3 scripts/icons.py --list` to verify it works and tell me how to invoke it with /zhitu.
@@ -38,7 +38,7 @@ After installing, run `python3 scripts/icons.py --list` to verify it works and t
 ## Showcase (All 4 Diagram Types · Apple HIG vs Google Material 3)
 
 ### 1. System Architecture Topology
-> Generated with **Doubao v2.42.14 · DeepSeek V4.1 Flash 1214** (on `v1.0.0`; regression-verified identical on `v1.1.0`)
+> Generated with **Doubao v2.42.14 · DeepSeek V4.1 Flash 1214** (on `v1.0.0`; regression-verified 0 error / 0 warning on `v1.1.1`)
 
 | Apple HIG (Light) | Google Material 3 (Light) |
 | :---: | :---: |
@@ -54,7 +54,7 @@ After installing, run `python3 scripts/icons.py --list` to verify it works and t
 </details>
 
 ### 2. Engineering Gantt Chart (Dynamic Columns & Proportional Bars)
-> Generated with **Doubao v2.42.14 · DeepSeek V4.1 Flash 1214** (on `v1.0.0`; regression-verified identical on `v1.1.0`)
+> Generated with **Doubao v2.42.14 · DeepSeek V4.1 Flash 1214** (on `v1.0.0`; regression-verified 0 error / 0 warning on `v1.1.1`)
 
 | Apple HIG (Light) | Google Material 3 (Light) |
 | :---: | :---: |
@@ -100,8 +100,8 @@ After installing, run `python3 scripts/icons.py --list` to verify it works and t
 - **Zero External Packages**: Requires only Python 3 + local Chrome / Edge / Chromium (macOS, Windows, Linux).
 - **Authentic Dual Design Systems**: Apple HIG (neutral grayscale layers, concentric radii, pill labels/bars) and Google Material 3 (4-color top bar, Tonal semantic zones, crisp `8px` cards). Export both at once via `render.py --both`.
 - **Collision-Aware Orthogonal SVG Router**: Automatic port fan-out (`1/(n+1)`), parallel corridor staggering, collision-escape bypasses for surrounded interior cards on all 4 loop routes (`bottom-loop` / `top-loop` / `right-loop` / `left-loop`), and candidate-slot label avoidance.
-- **Two-Stage Hard Quality Gate**: Static audit (`audit.py`: 15 ERROR + 3 WARN, including `E-GANTT-COL-MISMATCH`) + headless Chrome runtime pixel audit (`render.py`: 19 checks with random-nonce anti-forge verification, arrow normal direction `E-ARROW-DIRECTION`, defensive `E-ARROW-DETACHED`, zero-crossing enforcement with optional `--allow-crossings`).
-- **Concurrent Export & Multi-Format Output**: Concurrent Chrome rendering (`--jobs`, isolated `--user-data-dir`), `icons.py --brands` batch fetch, 2x Light/Dark PNG by default, plus on-demand exact-size single-page vector `--pdf` and interactive `--html` viewer.
+- **Two-Stage Hard Quality Gate**: Static audit (`audit.py`: 15 ERROR + 3 WARN, including `E-GANTT-COL-MISMATCH`) + headless Chrome runtime pixel audit (`render.py`: 19 checks with random-nonce static anti-forge verification, arrow normal direction `E-ARROW-DIRECTION`, defensive `E-ARROW-DETACHED`, zero-crossing enforcement with optional `--allow-crossings`).
+- **Concurrent Export & Multi-Format Output**: Globally bounded concurrent Chrome rendering (`--jobs`, isolated `--user-data-dir`, auto-retry on timeout), `icons.py --brands` batch JSON fetch, 2x Light/Dark PNG by default, plus on-demand exact-size single-page vector `--pdf` and interactive `--html` viewer.
 
 ---
 

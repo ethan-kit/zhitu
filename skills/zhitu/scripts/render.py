@@ -31,6 +31,28 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+
+_BROWSER_SEM: threading.Semaphore | None = None
+
+
+def run_browser_cmd(cmd: list[str], timeout: int = 30, retries: int = 1) -> subprocess.CompletedProcess:
+    """Run Chrome under the global concurrency semaphore with automatic transient retry."""
+    last_err: Exception | None = None
+    for attempt in range(retries + 1):
+        try:
+            if _BROWSER_SEM is not None:
+                with _BROWSER_SEM:
+                    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+            else:
+                res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+            if res.returncode == 0 or attempt == retries:
+                return res
+        except subprocess.TimeoutExpired as exc:
+            last_err = exc
+            if attempt == retries:
+                raise RuntimeError(f"Browser command timed out after {timeout}s (attempts={retries + 1})") from exc
+    raise RuntimeError(f"Browser command failed: {last_err}")
 
 BROWSER_CANDIDATES = [
     # macOS
@@ -112,10 +134,7 @@ def inspect_runtime(
     if profile_dir is not None:
         cmd.append(f"--user-data-dir={profile_dir}")
     cmd.append(html_path.resolve().as_uri())
-    try:
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
-    except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(f"Runtime audit timed out after 30s: {exc}")
+    res = run_browser_cmd(cmd, timeout=30, retries=1)
     if res.returncode != 0:
         raise RuntimeError(f"Runtime audit dump-dom failed: {res.stderr.strip()}")
 
@@ -196,10 +215,7 @@ def screenshot_html(
     if profile_dir is not None:
         cmd.append(f"--user-data-dir={profile_dir}")
     cmd.append(html_path.resolve().as_uri())
-    try:
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
-    except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(f"Browser render timed out after 30s: {exc}")
+    res = run_browser_cmd(cmd, timeout=30, retries=1)
     if res.returncode != 0 or not out_png.exists() or out_png.stat().st_size == 0:
         raise RuntimeError(f"Browser render failed: {res.stderr.strip() or res.stdout.strip()}")
     print(f"OK [png {scale}x {w}x{h}] -> {out_png} ({out_png.stat().st_size} bytes)")
@@ -238,9 +254,7 @@ def export_pdf(
         cmd.append(f"--user-data-dir={profile_dir}")
     cmd.append(pdf_tmp.resolve().as_uri())
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
-    except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(f"PDF export timed out after 30s: {exc}")
+        res = run_browser_cmd(cmd, timeout=30, retries=1)
     finally:
         if pdf_tmp.exists():
             pdf_tmp.unlink()
@@ -415,48 +429,55 @@ def main() -> int:
     ap.add_argument("--skip-runtime-audit", action="store_true", help="Skip runtime pixel-level geometry gate")
     args = ap.parse_args()
 
-    browser = find_browser()
-    html_text = args.input.read_text(encoding="utf-8")
-    out_dir = args.out_dir or args.input.parent
-    base = args.name or args.input.stem
+    global _BROWSER_SEM
+    _BROWSER_SEM = threading.Semaphore(max(1, args.jobs))
 
-    if args.both:
-        if args.single:
-            ap.error("--both cannot be combined with --single")
-        if args.jobs > 1:
-            with ThreadPoolExecutor(max_workers=min(2, args.jobs)) as ex:
-                futs = [
-                    ex.submit(
-                        render_one_style,
-                        browser,
-                        set_style(html_text, style),
-                        f"{args.input.name} [style={style}]",
-                        out_dir / style,
-                        base,
-                        args,
-                    )
-                    for style in ("apple", "google")
-                ]
-                rcs = [f.result() for f in futs]
-            for rc in rcs:
+    try:
+        browser = find_browser()
+        html_text = args.input.read_text(encoding="utf-8")
+        out_dir = args.out_dir or args.input.parent
+        base = args.name or args.input.stem
+
+        if args.both:
+            if args.single:
+                ap.error("--both cannot be combined with --single")
+            if args.jobs > 1:
+                with ThreadPoolExecutor(max_workers=2) as ex:
+                    futs = [
+                        ex.submit(
+                            render_one_style,
+                            browser,
+                            set_style(html_text, style),
+                            f"{args.input.name} [style={style}]",
+                            out_dir / style,
+                            base,
+                            args,
+                        )
+                        for style in ("apple", "google")
+                    ]
+                    rcs = [f.result() for f in futs]
+                for rc in rcs:
+                    if rc != 0:
+                        return rc
+                return 0
+            for style in ("apple", "google"):
+                styled_html = set_style(html_text, style)
+                rc = render_one_style(
+                    browser,
+                    styled_html,
+                    f"{args.input.name} [style={style}]",
+                    out_dir / style,
+                    base,
+                    args,
+                )
                 if rc != 0:
                     return rc
             return 0
-        for style in ("apple", "google"):
-            styled_html = set_style(html_text, style)
-            rc = render_one_style(
-                browser,
-                styled_html,
-                f"{args.input.name} [style={style}]",
-                out_dir / style,
-                base,
-                args,
-            )
-            if rc != 0:
-                return rc
-        return 0
 
-    return render_one_style(browser, html_text, args.input.name, out_dir, base, args)
+        return render_one_style(browser, html_text, args.input.name, out_dir, base, args)
+    except Exception as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

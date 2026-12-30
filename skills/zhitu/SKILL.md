@@ -33,7 +33,7 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
      （Google 模式自动呈现官方 Tonal 浅色语义分区；Apple 模式自动保持纯净中性灰阶！）
    - 连线只写 #zhitu-edges JSON：
      * 同口多线自动按 1/(n+1) 散开端口，无需手算 entryOffset/exitOffset
-     * 跨层告警/回环优先使用 route:"bottom-loop"（配合 exit:"right", entry:"left" 或 "bottom"），避免手写非正交 points
+     * 跨层告警/回环优先使用 route:"bottom-loop" / "top-loop" / "right-loop" / "left-loop"（即使起点/终点是被四面包围的中间卡片，路由器也会自动做碰撞检测并经层间走廊逃逸到画布外沿，严禁手算像素 points！）
      * 支持自定义 midX / midY / laneSpacing / labelPos / 严格正交 points:[[x,y],...]
      * 路由器自动候选槽位避让标签、自动对齐 start-dot、近对齐自动拉直、自动计算精确画布高度
         ↓
@@ -74,7 +74,7 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
    - 多类连线必须配 `.legend`；`.group-meta` 避开垂直连线经过的区域；
    - **架构图默认推荐「左 1 列接入 + 右 3 层堆叠」（总计 ≤ 4 组、≤ 14 张卡）**，连线优先只连相邻层，底层存储列顺序主动与上层服务 1 对 1 垂直对齐实现 0 交叉；
    - **`W-DISCONNECTED-CARD` 仅为提醒而非报错**：可观测/监控/日志等横切能力禁止给每张卡拉满跨层蛛网线（可用 1 条 `route:"right-loop"` 聚合接入或独立成栏）；
-   - **严禁手算像素 `points` 陷入死循环**：跨层绕行一律用 `route:"bottom-loop"` / `"right-loop"` / `"top-loop"`（自动绕整图最外沿并多线错道）；若重排列序、精简次要虚线后经 2~3 轮仍存在 1~2 处确实不可避免的非平面交叉，允许在向用户说明后加 `--allow-crossings` 放行。
+   - **严禁手算像素 `points` 陷入死循环**：跨层或被四面包围的中间卡片绕行，一律直接写 `route:"bottom-loop"` / `"right-loop"` / `"top-loop"` / `"left-loop"`（路由器自动做碰撞检测经层间走廊逃逸并压缩外沿车道）；若重排列序、精简次要虚线后经 2~3 轮仍存在 1~2 处确实不可避免的非平面交叉，允许在向用户说明后加 `--allow-crossings` 放行。
 5. **连线只连具体节点**：`from` / `to` 必须指向具体 `.card` / `.diamond-wrap` / `.start-dot` 的 `id`，严禁指到 `.group` 容器。
 6. **甘特图动态周数与比例条**：在 `.gantt-grid` 设置 `style="--gantt-cols: N;"`（支持任意周数）；跨多周时在 **`.gantt-cell`** 上写 `style="grid-column: span K;"` 并确保该行所有 `.gantt-cell` 的列宽之和严格等于 `N`（否则 `E-GANTT-COL-MISMATCH` 会报错拦截）；支持在 `.gantt-bar` 上用 `style="--w: 80%; --offset: 10%;"` 按工期比例缩放宽度与起始偏移；阶段行带工期合计，底部配独立里程碑行（`.ms-cell`）。
 7. **严禁内部术语泄露**：标题、副标题、页脚只写业务内容，禁止出现 `apple 主题`、`google 主题`、`斑马纹`、`降级`、`zhitu`、`渲染引擎` 等内部字眼。

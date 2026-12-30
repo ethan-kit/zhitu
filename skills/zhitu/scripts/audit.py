@@ -99,7 +99,7 @@ class ZhituHTMLInspector(HTMLParser):
             if "gantt-grid" in classes:
                 m_cols = re.search(r"--gantt-cols\s*:\s*(\d+)", style_attr)
                 has_custom_tpl = "grid-template-columns" in style_attr.lower()
-                self._gantt_cols_stack.append(None if has_custom_tpl else (int(m_cols.group(1)) if m_cols else None))
+                self._gantt_cols_stack.append(None if has_custom_tpl else (int(m_cols.group(1)) if m_cols else 6))
             elif "gantt-row" in classes and self._gantt_cols_stack and self._gantt_cols_stack[-1] is not None:
                 self._in_gantt_row_depth = self._gantt_div_depth
                 self._cur_row_span_sum = 0
