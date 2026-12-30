@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-style="__STYLE__" data-mode="__MODE__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  /* =========================================================================
+     zhitu v1.0 Design System (MIT License · Copyright (c) 2026 Ethan)
+     Authentic Apple HIG (WWDC / macOS) vs Authentic Google Cloud / Material 3
+     ========================================================================= */
+
+  /* --- 1. Apple HIG Light (Default) --- */
+  :root {
+    --font: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    --bg: #F5F5F7;
+    --text-primary: #1D1D1F;
+    --text-secondary: #6E6E73;
+    --text-tertiary: #86868B;
+
+    --surface-client: #EBEBF0;
+    --surface-client-border: rgba(0, 0, 0, 0.06);
+    --surface-outer: #FFFFFF;
+    --surface-outer-border: rgba(0, 0, 0, 0.07);
+    --surface-layer: #F5F5F7;
+    --surface-layer-border: rgba(0, 0, 0, 0.06);
+
+    /* Apple mode: all tonal zones stay pure neutral grayscale */
+    --tonal-neutral-bg: #EBEBF0; --tonal-neutral-bd: rgba(0, 0, 0, 0.06); --tonal-neutral-title: #1D1D1F;
+    --tonal-blue-bg: #FFFFFF;    --tonal-blue-bd: rgba(0, 0, 0, 0.07);    --tonal-blue-title: #1D1D1F;
+    --tonal-green-bg: #FFFFFF;   --tonal-green-bd: rgba(0, 0, 0, 0.07);   --tonal-green-title: #1D1D1F;
+    --tonal-purple-bg: #FFFFFF;  --tonal-purple-bd: rgba(0, 0, 0, 0.07);  --tonal-purple-title: #1D1D1F;
+    --tonal-amber-bg: #FFFFFF;   --tonal-amber-bd: rgba(0, 0, 0, 0.07);   --tonal-amber-title: #1D1D1F;
+
+    --card-bg: #FFFFFF;
+    --card-border: rgba(0, 0, 0, 0.08);
+    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.04), 0 0.5px 1px rgba(0, 0, 0, 0.04);
+    --group-shadow: 0 1px 4px rgba(0, 0, 0, 0.025);
+
+    --decision-bg: #FFF9EB;
+    --decision-border: #F5B841;
+    --decision-text: #8A5300;
+
+    --zebra-even: #FFFFFF;
+    --zebra-odd: #F9F9FB;
+    --grid-line: #ECECF0;
+    --gantt-phase-bg: #F3F3F7;
+
+    --edge-default: #86868B;
+    --edge-accent: #007AFF;
+    --edge-error: #FF3B30;
+    --edge-label-bg: #FFFFFF;
+    --edge-label-border: rgba(0, 0, 0, 0.09);
+    --edge-label-text: #1D1D1F;
+    --edge-label-radius: 999px;
+    --edge-label-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    --edge-bend-radius: 12;
+
+    --legend-bg: #FFFFFF;
+    --legend-border: rgba(0, 0, 0, 0.08);
+
+    --blue: #007AFF; --blue-tint: #EAF3FF;
+    --green: #34C759; --green-tint: #E9FAEE;
+    --amber: #FF9500; --amber-tint: #FFF4E5;
+    --red: #FF3B30; --red-tint: #FFECEB;
+    --purple: #AF52DE; --purple-tint: #F7ECFC;
+    --cyan: #32ADE6; --cyan-tint: #E9F7FD;
+
+    --gantt-blue-bg: #DCEBFF; --gantt-blue-bd: #007AFF;
+    --gantt-green-bg: #DCF6E4; --gantt-green-bd: #34C759;
+    --gantt-amber-bg: #FFEDD5; --gantt-amber-bd: #FF9500;
+    --gantt-red-bg: #FFE0DE; --gantt-red-bd: #FF3B30;
+    --gantt-purple-bg: #F1E2FC; --gantt-purple-bd: #AF52DE;
+    --gantt-text: #1D1D1F;
+    --gantt-bar-radius: 999px;
+
+    --brand-plate-bg: transparent;
+
+    --r-outer: 26px;
+    --r-layer: 18px;
+    --r-card: 14px;
+    --r-badge: 9px;
+    --r-legend: 999px;
+
+    --top-bar-display: none;
+    --top-bar-1: #1A73E8; --top-bar-2: #EA4335; --top-bar-3: #FBBC04; --top-bar-4: #34A853;
+  }
+
+  /* --- 2. Apple HIG Dark (True OLED Black #000000) --- */
+  html[data-style="apple"][data-mode="dark"] {
+    --bg: #000000;
+    --text-primary: #F5F5F7;
+    --text-secondary: #AEAEB2;
+    --text-tertiary: #8E8E93;
+
+    --surface-client: #121214;
+    --surface-client-border: rgba(255, 255, 255, 0.09);
+    --surface-outer: #161618;
+    --surface-outer-border: rgba(255, 255, 255, 0.10);
+    --surface-layer: #1C1C1E;
+    --surface-layer-border: rgba(255, 255, 255, 0.10);
+
+    --tonal-neutral-bg: #121214; --tonal-neutral-bd: rgba(255, 255, 255, 0.09); --tonal-neutral-title: #F5F5F7;
+    --tonal-blue-bg: #161618;    --tonal-blue-bd: rgba(255, 255, 255, 0.10);    --tonal-blue-title: #F5F5F7;
+    --tonal-green-bg: #161618;   --tonal-green-bd: rgba(255, 255, 255, 0.10);   --tonal-green-title: #F5F5F7;
+    --tonal-purple-bg: #161618;  --tonal-purple-bd: rgba(255, 255, 255, 0.10);  --tonal-purple-title: #F5F5F7;
+    --tonal-amber-bg: #161618;   --tonal-amber-bd: rgba(255, 255, 255, 0.10);   --tonal-amber-title: #F5F5F7;
+
+    --card-bg: #222226;
+    --card-border: rgba(255, 255, 255, 0.11);
+    --card-shadow: none;
+    --group-shadow: none;
+
+    --decision-bg: #2C2412;
+    --decision-border: #FFB340;
+    --decision-text: #FFD68A;
+
+    --zebra-even: #161618;
+    --zebra-odd: #1C1C1E;
+    --grid-line: #2C2C2E;
+    --gantt-phase-bg: #1F1F23;
+
+    --edge-default: #98989D;
+    --edge-accent: #0A84FF;
+    --edge-error: #FF453A;
+    --edge-label-bg: #1C1C1E;
+    --edge-label-border: rgba(255, 255, 255, 0.18);
+    --edge-label-text: #F5F5F7;
+    --edge-label-shadow: none;
+
+    --legend-bg: #161618;
+    --legend-border: rgba(255, 255, 255, 0.12);
+
+    --blue: #0A84FF; --blue-tint: #172B47;
+    --green: #30D158; --green-tint: #143320;
+    --amber: #FF9F0A; --amber-tint: #382710;
+    --red: #FF453A; --red-tint: #3B1718;
+    --purple: #BF5AF2; --purple-tint: #2D1B3B;
+    --cyan: #64D2FF; --cyan-tint: #14303D;
+
+    --gantt-blue-bg: #18365E; --gantt-blue-bd: #409CFF;
+    --gantt-green-bg: #153D24; --gantt-green-bd: #30D158;
+    --gantt-amber-bg: #452E10; --gantt-amber-bd: #FF9F0A;
+    --gantt-red-bg: #471A1B; --gantt-red-bd: #FF453A;
+    --gantt-purple-bg: #341E47; --gantt-purple-bd: #BF5AF2;
+    --gantt-text: #F5F5F7;
+
+    --brand-plate-bg: rgba(255, 255, 255, 0.90);
+  }
+
+  /* --- 3. Google Cloud / Material Design 3 Light --- */
+  html[data-style="google"][data-mode="light"] {
+    --bg: #F8F9FA;
+    --text-primary: #202124;
+    --text-secondary: #5F6368;
+    --text-tertiary: #80868B;
+
+    --surface-client: #F1F3F4;
+    --surface-client-border: #DADCE0;
+    --surface-outer: #FFFFFF;
+    --surface-outer-border: #DADCE0;
+    --surface-layer: #F1F3F4;
+    --surface-layer-border: #DADCE0;
+
+    --tonal-neutral-bg: #F1F3F4; --tonal-neutral-bd: #DADCE0; --tonal-neutral-title: #3C4043;
+    --tonal-blue-bg: #EEF4FE;    --tonal-blue-bd: #C2D7FA;    --tonal-blue-title: #174EA6;
+    --tonal-green-bg: #EDF7F0;   --tonal-green-bd: #B7E1C4;   --tonal-green-title: #137333;
+    --tonal-purple-bg: #F5EEFE;  --tonal-purple-bd: #DCC2FB;  --tonal-purple-title: #681DA8;
+    --tonal-amber-bg: #FEF7E0;   --tonal-amber-bd: #FDE293;   --tonal-amber-title: #B06000;
+
+    --card-bg: #FFFFFF;
+    --card-border: #DADCE0;
+    --card-shadow: 0 1px 3px rgba(60, 64, 67, 0.12), 0 1px 2px rgba(60, 64, 67, 0.08);
+    --group-shadow: none;
+
+    --decision-bg: #FEF7E0;
+    --decision-border: #F9AB00;
+    --decision-text: #B06000;
+
+    --zebra-even: #FFFFFF;
+    --zebra-odd: #F1F3F4;
+    --grid-line: #DADCE0;
+
+    --edge-default: #5F6368;
+    --edge-accent: #1A73E8;
+    --edge-error: #D93025;
+    --edge-label-bg: #FFFFFF;
+    --edge-label-border: #BDC1C6;
+    --edge-label-text: #202124;
+    --edge-label-radius: 4px;
+    --edge-label-shadow: none;
+    --edge-bend-radius: 4;
+
+    --legend-bg: #FFFFFF;
+    --legend-border: #DADCE0;
+
+    --blue: #1A73E8; --blue-tint: #E8F0FE;
+    --green: #1E8E3E; --green-tint: #E6F4EA;
+    --amber: #E37400; --amber-tint: #FEF7E0;
+    --red: #D93025; --red-tint: #FCE8E6;
+    --purple: #9334E6; --purple-tint: #F3E8FD;
+    --cyan: #007B83; --cyan-tint: #E4F7FB;
+
+    --gantt-blue-bg: #D2E3FC; --gantt-blue-bd: #1A73E8;
+    --gantt-green-bg: #CEEAD6; --gantt-green-bd: #1E8E3E;
+    --gantt-amber-bg: #FEEFC3; --gantt-amber-bd: #F9AB00;
+    --gantt-red-bg: #FAD2CF; --gantt-red-bd: #D93025;
+    --gantt-purple-bg: #E9D2FD; --gantt-purple-bd: #9334E6;
+    --gantt-text: #202124;
+    --gantt-bar-radius: 4px;
+
+    --brand-plate-bg: transparent;
+
+    --r-outer: 12px;
+    --r-layer: 10px;
+    --r-card: 8px;
+    --r-badge: 999px;
+    --r-legend: 8px;
+
+    --top-bar-display: flex;
+  }
+
+  /* --- 4. Google Cloud / Material Design 3 Dark (Charcoal #131314) --- */
+  html[data-style="google"][data-mode="dark"] {
+    --bg: #131314;
+    --text-primary: #E8EAED;
+    --text-secondary: #BDC1C6;
+    --text-tertiary: #9AA0A6;
+
+    --surface-client: #1E1F22;
+    --surface-client-border: #3C4043;
+    --surface-outer: #1A1B1E;
+    --surface-outer-border: #3C4043;
+    --surface-layer: #242629;
+    --surface-layer-border: #3C4043;
+
+    --tonal-neutral-bg: #1C1D20; --tonal-neutral-bd: #3C4043; --tonal-neutral-title: #E8EAED;
+    --tonal-blue-bg: #162132;    --tonal-blue-bd: #2A4369;    --tonal-blue-title: #8AB4F8;
+    --tonal-green-bg: #14251C;   --tonal-green-bd: #264A36;   --tonal-green-title: #81C995;
+    --tonal-purple-bg: #20182E;  --tonal-purple-bd: #412F5E;  --tonal-purple-title: #C58AF9;
+    --tonal-amber-bg: #262013;   --tonal-amber-bd: #52421C;   --tonal-amber-title: #FDD663;
+
+    --card-bg: #202124;
+    --card-border: #4A4D52;
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --group-shadow: none;
+
+    --decision-bg: #332914;
+    --decision-border: #FDD663;
+    --decision-text: #FDE293;
+
+    --zebra-even: #1A1B1E;
+    --zebra-odd: #222428;
+    --grid-line: #3C4043;
+
+    --edge-default: #9AA0A6;
+    --edge-accent: #8AB4F8;
+    --edge-error: #F28B82;
+    --edge-label-bg: #202124;
+    --edge-label-border: #5F6368;
+    --edge-label-text: #E8EAED;
+    --edge-label-radius: 4px;
+    --edge-label-shadow: none;
+    --edge-bend-radius: 4;
+
+    --legend-bg: #1E1F22;
+    --legend-border: #4A4D52;
+
+    --blue: #8AB4F8; --blue-tint: #1D3252;
+    --green: #81C995; --green-tint: #183824;
+    --amber: #FDD663; --amber-tint: #3D2F12;
+    --red: #F28B82; --red-tint: #42201E;
+    --purple: #C58AF9; --purple-tint: #312147;
+    --cyan: #78D9EC; --cyan-tint: #153640;
+
+    --gantt-blue-bg: #1F3F6E; --gantt-blue-bd: #8AB4F8;
+    --gantt-green-bg: #1B472B; --gantt-green-bd: #81C995;
+    --gantt-amber-bg: #4D3912; --gantt-amber-bd: #FDD663;
+    --gantt-red-bg: #542320; --gantt-red-bd: #F28B82;
+    --gantt-purple-bg: #36224F; --gantt-purple-bd: #C58AF9;
+    --gantt-text: #E8EAED;
+    --gantt-bar-radius: 4px;
+
+    --brand-plate-bg: rgba(255, 255, 255, 0.90);
+
+    --r-outer: 12px;
+    --r-layer: 10px;
+    --r-card: 8px;
+    --r-badge: 999px;
+    --r-legend: 8px;
+
+    --top-bar-display: flex;
+    --top-bar-1: #8AB4F8; --top-bar-2: #F28B82; --top-bar-3: #FDD663; --top-bar-4: #81C995;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .canvas {
+    position: relative;
+    width: __WIDTH__px;
+    min-height: __HEIGHT__px;
+    background: var(--bg);
+    padding: 32px 40px 28px 40px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: var(--top-bar-display);
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+  }
+  .topbar span { flex: 1; }
+  .topbar span:nth-child(1) { background: var(--top-bar-1); }
+  .topbar span:nth-child(2) { background: var(--top-bar-2); }
+  .topbar span:nth-child(3) { background: var(--top-bar-3); }
+  .topbar span:nth-child(4) { background: var(--top-bar-4); }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+  .title { font-size: 22px; font-weight: 600; color: var(--text-primary); line-height: 1.3; letter-spacing: -0.01em; }
+  .subtitle { font-size: 12px; font-weight: 400; color: var(--text-secondary); margin-top: 4px; }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: var(--legend-bg);
+    border: 1px solid var(--legend-border);
+    border-radius: var(--r-legend);
+    padding: 10px 18px;
+    flex-shrink: 0;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+  .swatch { width: 24px; height: 0; border-top: 2.5px solid var(--edge-default); border-radius: 2px; }
+  .swatch.accent { border-top-color: var(--edge-accent); }
+  .swatch.error { border-top-color: var(--edge-error); }
+  .swatch.dashed { border-top-style: dashed; border-top-width: 2px; border-radius: 0; }
+
+  .group {
+    background: var(--surface-outer);
+    border: 1px solid var(--surface-outer-border);
+    border-radius: var(--r-outer);
+    padding: 16px 20px 20px 20px;
+    box-shadow: var(--group-shadow);
+  }
+  .group.muted, .group.tonal-neutral { background: var(--tonal-neutral-bg); border-color: var(--tonal-neutral-bd); }
+  .group.tonal-blue   { background: var(--tonal-blue-bg);   border-color: var(--tonal-blue-bd); }
+  .group.tonal-green  { background: var(--tonal-green-bg);  border-color: var(--tonal-green-bd); }
+  .group.tonal-purple { background: var(--tonal-purple-bg); border-color: var(--tonal-purple-bd); }
+  .group.tonal-amber  { background: var(--tonal-amber-bg);  border-color: var(--tonal-amber-bd); }
+
+  .group-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    min-height: 22px;
+  }
+  .group-title { font-size: 13px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+  .group.tonal-neutral .group-title { color: var(--tonal-neutral-title); }
+  .group.tonal-blue    .group-title { color: var(--tonal-blue-title); }
+  .group.tonal-green   .group-title { color: var(--tonal-green-title); }
+  .group.tonal-purple  .group-title { color: var(--tonal-purple-title); }
+  .group.tonal-amber   .group-title { color: var(--tonal-amber-title); }
+  .group-meta { font-size: 11px; font-weight: 400; color: var(--text-tertiary); }
+
+  .arch-layout { display: grid; grid-template-columns: 264px 1fr; gap: 108px; align-items: stretch; }
+  .col-stack { display: flex; flex-direction: column; gap: 58px; }
+  .card-stack { display: flex; flex-direction: column; gap: 22px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 84px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 68px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 64px; }
+
+  .card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-card);
+    padding: 13px 14px;
+    box-shadow: var(--card-shadow);
+    min-height: 66px;
+  }
+  .card.highlight-red { background: var(--red-tint); border-color: var(--red); }
+  .card.highlight-green { background: var(--green-tint); border-color: var(--green); }
+  .badge {
+    width: 30px; height: 30px;
+    border-radius: var(--r-badge);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .badge.blue { background: var(--blue-tint); color: var(--blue); }
+  .badge.green { background: var(--green-tint); color: var(--green); }
+  .badge.amber { background: var(--amber-tint); color: var(--amber); }
+  .badge.red { background: var(--red-tint); color: var(--red); }
+  .badge.purple { background: var(--purple-tint); color: var(--purple); }
+  .badge.cyan { background: var(--cyan-tint); color: var(--cyan); }
+  .badge.neutral { background: var(--surface-layer); color: var(--text-primary); }
+  .badge img, .badge svg { width: 18px; height: 18px; display: block; object-fit: contain; }
+  /* Dark-mode crisp plate for colored brand <img> so deep greens/blues never sink into dark tints */
+  html[data-mode="dark"] .badge:has(> img) { background: var(--brand-plate-bg); }
+  html[data-mode="dark"] .brand-chip:has(> img) { background: var(--brand-plate-bg); border-color: transparent; }
+
+  .card-body { min-width: 0; flex: 1; }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--text-primary); line-height: 1.35; }
+  .card-sub { font-size: 11px; font-weight: 400; color: var(--text-secondary); line-height: 1.35; margin-top: 2px; }
+  .brand-strip { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .brand-chip {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--surface-layer); border: 1px solid var(--surface-layer-border);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-primary); overflow: hidden;
+  }
+  .brand-chip img, .brand-chip svg { width: 14px; height: 14px; display: block; object-fit: contain; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; flex-shrink: 0; }
+  .pill {
+    font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-layer); color: var(--text-secondary); border: 1px solid var(--surface-layer-border);
+  }
+  .pill.green { background: var(--green-tint); color: var(--green); border-color: transparent; }
+  .pill.red { background: var(--red-tint); color: var(--red); border-color: transparent; }
+  .pill.blue { background: var(--blue-tint); color: var(--blue); border-color: transparent; }
+  .pill.amber { background: var(--amber-tint); color: var(--amber); border-color: transparent; }
+
+  .start-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--text-primary);
+    box-shadow: 0 0 0 4px var(--surface-layer);
+    margin: 0 auto;
+  }
+
+  .diamond-wrap {
+    position: relative;
+    width: 260px;
+    height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+  }
+  .diamond-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .diamond-text {
+    position: relative; z-index: 1;
+    font-size: 12px; font-weight: 500; color: var(--decision-text);
+    text-align: center; padding: 0 34px; line-height: 1.35;
+  }
+
+  /* Dynamic N-column Gantt Chart */
+  .gantt {
+    background: var(--surface-outer);
+    border: 1px solid var(--surface-outer-border);
+    border-radius: var(--r-outer);
+    overflow: hidden;
+    box-shadow: var(--group-shadow);
+  }
+  .gantt-grid {
+    display: grid;
+    grid-template-columns: var(--gantt-task-w, 280px) repeat(var(--gantt-cols, 6), 1fr);
+  }
+  .gantt-head {
+    background: var(--surface-layer);
+    border-bottom: 1px solid var(--grid-line);
+    padding: 12px 14px;
+    font-size: 12px; font-weight: 500; color: var(--text-primary);
+    text-align: center;
+  }
+  .gantt-head:first-child { text-align: left; padding-left: 20px; }
+  .gantt-head small { display: block; font-size: 10px; font-weight: 400; color: var(--text-tertiary); margin-top: 2px; }
+  .gantt-phase {
+    grid-column: 1 / -1;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 20px;
+    font-size: 12px; font-weight: 600;
+    border-bottom: 1px solid var(--grid-line);
+  }
+  /* Google: Tonal colored phase headers; Apple: refined neutral phase header + semantic text */
+  .gantt-phase.blue   { background: var(--blue-tint); color: var(--blue); }
+  .gantt-phase.green  { background: var(--green-tint); color: var(--green); }
+  .gantt-phase.amber  { background: var(--amber-tint); color: var(--amber); }
+  .gantt-phase.red    { background: var(--red-tint); color: var(--red); }
+  .gantt-phase.purple { background: var(--purple-tint); color: var(--purple); }
+  html[data-style="apple"] .gantt-phase { background: var(--gantt-phase-bg); }
+
+  .gantt-row { display: contents; }
+  .gantt-task {
+    padding: 13px 16px 13px 20px;
+    font-size: 12px; font-weight: 500; color: var(--text-primary);
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--grid-line);
+    border-right: 1px solid var(--grid-line);
+  }
+  .gantt-row.odd .gantt-task, .gantt-row.odd .gantt-cell { background: var(--zebra-odd); }
+  .gantt-row.even .gantt-task, .gantt-row.even .gantt-cell { background: var(--zebra-even); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot.blue { background: var(--blue); } .dot.green { background: var(--green); }
+  .dot.amber { background: var(--amber); } .dot.red { background: var(--red); } .dot.purple { background: var(--purple); }
+  .gantt-cell {
+    position: relative;
+    border-bottom: 1px solid var(--grid-line);
+    border-right: 1px solid var(--grid-line);
+    padding: 8px 6px;
+    display: flex; align-items: center; justify-content: flex-start;
+  }
+  .gantt-cell:last-child { border-right: none; }
+  .gantt-bar {
+    width: var(--w, 100%);
+    margin-left: var(--offset, 0%);
+    height: 28px;
+    border-radius: var(--gantt-bar-radius);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500; color: var(--gantt-text);
+    padding: 0 10px; white-space: nowrap;
+  }
+  .gantt-bar.blue { background: var(--gantt-blue-bg); border: 1.2px solid var(--gantt-blue-bd); }
+  .gantt-bar.green { background: var(--gantt-green-bg); border: 1.2px solid var(--gantt-green-bd); }
+  .gantt-bar.amber { background: var(--gantt-amber-bg); border: 1.2px solid var(--gantt-amber-bd); }
+  .gantt-bar.red { background: var(--gantt-red-bg); border: 1.2px solid var(--gantt-red-bd); }
+  .gantt-bar.purple { background: var(--gantt-purple-bg); border: 1.2px solid var(--gantt-purple-bd); }
+  .ms-cell { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; width: 100%; padding-right: 6px; }
+  .ms-diamond { width: 12px; height: 12px; border: 2px solid var(--amber); transform: rotate(45deg); background: var(--bg); margin-bottom: 4px; }
+  .ms-label { font-size: 11px; font-weight: 500; color: var(--text-primary); }
+  .ms-sub { font-size: 10px; color: var(--text-tertiary); }
+
+  svg.edges-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 5;
+  }
+  .edge-label-box {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: var(--edge-label-bg);
+    border: 1px solid var(--edge-label-border);
+    color: var(--edge-label-text);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
+    padding: 2px 8px;
+    border-radius: var(--edge-label-radius);
+    box-shadow: var(--edge-label-shadow);
+    white-space: nowrap;
+    z-index: 6;
+  }
+
+  .footer {
+    margin-top: 28px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+  <div class="topbar"><span></span><span></span><span></span><span></span></div>
+  <svg class="edges-layer" id="edges-svg"></svg>
+  __BODY__
+</div>
+
+<script type="application/json" id="zhitu-edges">__EDGES_JSON__</script>
+<script>
+(function () {
+  const canvas = document.getElementById('canvas');
+  const svg = document.getElementById('edges-svg');
+  const raw = document.getElementById('zhitu-edges')?.textContent?.trim() || '[]';
+  let edges = [];
+  try { edges = JSON.parse(raw); } catch (e) { edges = []; }
+
+  const cs = getComputedStyle(document.documentElement);
+  const colors = {
+    default: cs.getPropertyValue('--edge-default').trim(),
+    accent: cs.getPropertyValue('--edge-accent').trim(),
+    error: cs.getPropertyValue('--edge-error').trim(),
+  };
+  const bendRadius = parseFloat(cs.getPropertyValue('--edge-bend-radius')) || 8;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(NS, 'defs');
+  for (const [k, col] of Object.entries(colors)) {
+    const m = document.createElementNS(NS, 'marker');
+    m.setAttribute('id', 'arrow-' + k);
+    m.setAttribute('viewBox', '0 0 10 10');
+    m.setAttribute('refX', '8.5');
+    m.setAttribute('refY', '5');
+    m.setAttribute('markerWidth', '7');
+    m.setAttribute('markerHeight', '7');
+    m.setAttribute('orient', 'auto');
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M 0 1.2 L 9 5 L 0 8.8 z');
+    p.setAttribute('fill', col);
+    m.appendChild(p);
+    defs.appendChild(m);
+  }
+  svg.appendChild(defs);
+
+  let cr = canvas.getBoundingClientRect();
+  function box(id) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height, el };
+  }
+  const groupBoxes = Array.from(canvas.querySelectorAll('.group')).map(el => {
+    const r = el.getBoundingClientRect();
+    return { id: el.id || '', x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height, el };
+  });
+  const nodeBoxes = Array.from(canvas.querySelectorAll('.card, .diamond-wrap, .start-dot, .gantt-bar')).map(el => {
+    const r = el.getBoundingClientRect();
+    return { id: el.id || '', x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height, el };
+  });
+  function ownerGroup(el) {
+    const g = el?.closest('.group');
+    return g ? groupBoxes.find(gb => gb.el === g) || null : null;
+  }
+  function port(b, side, off = 0.5) {
+    if (side === 'top') return [b.x + b.w * off, b.y];
+    if (side === 'bottom') return [b.x + b.w * off, b.y + b.h];
+    if (side === 'left') return [b.x, b.y + b.h * off];
+    return [b.x + b.w, b.y + b.h * off];
+  }
+  function inferSides(a, b) {
+    const dx = (b.x + b.w / 2) - (a.x + a.w / 2);
+    const dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+    if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? ['right', 'left'] : ['left', 'right'];
+    return dy >= 0 ? ['bottom', 'top'] : ['top', 'bottom'];
+  }
+  function roundedPath(pts, radius) {
+    if (pts.length < 2) return '';
+    const p = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      if (Math.hypot(pts[i][0] - p[p.length - 1][0], pts[i][1] - p[p.length - 1][1]) > 0.5) p.push(pts[i]);
+    }
+    let d = `M ${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+    for (let i = 1; i < p.length - 1; i++) {
+      const prev = p[i - 1], cur = p[i], next = p[i + 1];
+      const v1x = cur[0] - prev[0], v1y = cur[1] - prev[1];
+      const v2x = next[0] - cur[0], v2y = next[1] - cur[1];
+      const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+      const r = Math.min(radius, l1 / 2, l2 / 2);
+      const p1x = cur[0] - (v1x / l1) * r, p1y = cur[1] - (v1y / l1) * r;
+      const p2x = cur[0] + (v2x / l2) * r, p2y = cur[1] + (v2y / l2) * r;
+      d += ` L ${p1x.toFixed(1)} ${p1y.toFixed(1)} Q ${cur[0].toFixed(1)} ${cur[1].toFixed(1)} ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
+    }
+    const last = p[p.length - 1];
+    return d + ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+  }
+
+  // Pass 1: Resolve endpoints + AUTOMATIC PORT FAN-OUT for shared exit/entry sides!
+  const prepared = [];
+  const exitPortBuckets = new Map();
+  const entryPortBuckets = new Map();
+  for (const e of edges) {
+    const a = box(e.from), b = box(e.to);
+    if (!a || !b) continue;
+    const [autoExit, autoEntry] = inferSides(a, b);
+    const exit = e.exit || autoExit;
+    const entry = e.entry || autoEntry;
+    const item = {
+      e, a, b, exit, entry,
+      exitOffset: e.exitOffset,
+      entryOffset: e.entryOffset,
+      ga: ownerGroup(a.el),
+      gb: ownerGroup(b.el),
+    };
+    prepared.push(item);
+    if (e.exitOffset === undefined && !a.el.classList.contains('diamond-wrap') && !a.el.classList.contains('start-dot')) {
+      const k = `${e.from}:${exit}`;
+      if (!exitPortBuckets.has(k)) exitPortBuckets.set(k, []);
+      exitPortBuckets.get(k).push(item);
+    }
+    if (e.entryOffset === undefined && !b.el.classList.contains('diamond-wrap')) {
+      const k = `${e.to}:${entry}`;
+      if (!entryPortBuckets.has(k)) entryPortBuckets.set(k, []);
+      entryPortBuckets.get(k).push(item);
+    }
+  }
+  for (const grp of exitPortBuckets.values()) {
+    if (grp.length <= 1) continue;
+    const horiz = grp[0].exit === 'top' || grp[0].exit === 'bottom';
+    grp.sort((u, v) => horiz ? (u.b.x + u.b.w / 2) - (v.b.x + v.b.w / 2) : (u.b.y + u.b.h / 2) - (v.b.y + v.b.h / 2));
+    grp.forEach((it, idx) => { it.exitOffset = (idx + 1) / (grp.length + 1); });
+  }
+  for (const grp of entryPortBuckets.values()) {
+    if (grp.length <= 1) continue;
+    const horiz = grp[0].entry === 'top' || grp[0].entry === 'bottom';
+    grp.sort((u, v) => horiz ? (u.a.x + u.a.w / 2) - (v.a.x + v.a.w / 2) : (u.a.y + u.a.h / 2) - (v.a.y + v.a.h / 2));
+    grp.forEach((it, idx) => { it.entryOffset = (idx + 1) / (grp.length + 1); });
+  }
+
+  // Pass 2: Compute port coords & parallel corridor staggering (respecting explicit midX/midY!)
+  const xBuckets = new Map();
+  const yBuckets = new Map();
+  let bottomLoopCount = 0;
+  let topLoopCount = 0;
+
+  for (const item of prepared) {
+    const { e, a, b, exit, entry } = item;
+    item.p0 = port(a, exit, item.exitOffset ?? 0.5);
+    item.p1 = port(b, entry, item.entryOffset ?? 0.5);
+    // Align start-dot cleanly to target center if nearly aligned
+    if (a.el.classList.contains('start-dot') && (exit === 'bottom' || exit === 'top') && Math.abs(item.p0[0] - item.p1[0]) < 24) {
+      item.p1[0] = item.p0[0];
+    }
+    if (e.points && Array.isArray(e.points)) continue;
+    if (e.route === 'bottom-loop') { item._loopIdx = bottomLoopCount++; continue; }
+    if (e.route === 'top-loop') { item._loopIdx = topLoopCount++; continue; }
+
+    if (!e.route && (exit === 'right' || exit === 'left') && (entry === 'right' || entry === 'left') && Math.abs(item.p0[1] - item.p1[1]) > 2) {
+      if (e.midX !== undefined) {
+        item._baseX = e.midX;
+      } else {
+        let baseX = (item.p0[0] + item.p1[0]) / 2;
+        if (item.ga && item.gb && item.ga !== item.gb) {
+          const leftG = item.ga.x < item.gb.x ? item.ga : item.gb;
+          const rightG = item.ga.x < item.gb.x ? item.gb : item.ga;
+          if (rightG.x > leftG.x + leftG.w + 16) baseX = (leftG.x + leftG.w + rightG.x) / 2;
+        }
+        item._baseX = baseX;
+        const bkey = Math.round(baseX / 12);
+        if (!xBuckets.has(bkey)) xBuckets.set(bkey, []);
+        xBuckets.get(bkey).push(item);
+      }
+    } else if (!e.route && (exit === 'top' || exit === 'bottom') && (entry === 'top' || entry === 'bottom') && Math.abs(item.p0[0] - item.p1[0]) > 2) {
+      if (e.midY !== undefined) {
+        item._baseY = e.midY;
+      } else {
+        let baseY = (item.p0[1] + item.p1[1]) / 2;
+        if (item.ga && item.gb && item.ga !== item.gb) {
+          const topG = item.ga.y < item.gb.y ? item.ga : item.gb;
+          const botG = item.ga.y < item.gb.y ? item.gb : item.ga;
+          if (botG.y > topG.y + topG.h + 16) baseY = (topG.y + topG.h + botG.y) / 2;
+        }
+        item._baseY = baseY;
+        const bkey = Math.round(baseY / 12);
+        if (!yBuckets.has(bkey)) yBuckets.set(bkey, []);
+        yBuckets.get(bkey).push(item);
+      }
+    }
+  }
+
+  for (const grp of xBuckets.values()) {
+    if (grp.length <= 1) continue;
+    const avgDy = grp.reduce((s, it) => s + (it.p1[1] - it.p0[1]), 0) / grp.length;
+    grp.sort((u, v) => u.p0[1] - v.p0[1]);
+    if (avgDy > 0) grp.reverse();
+    const spacing = grp[0].e.laneSpacing || 18;
+    const start = -((grp.length - 1) * spacing) / 2;
+    grp.forEach((item, idx) => { item._staggerX = item._baseX + start + idx * spacing; });
+  }
+  for (const grp of yBuckets.values()) {
+    if (grp.length <= 1) continue;
+    const avgDx = grp.reduce((s, it) => s + (it.p1[0] - it.p0[0]), 0) / grp.length;
+    grp.sort((u, v) => u.p0[0] - v.p0[0]);
+    if (avgDx > 0) grp.reverse();
+    const spacing = grp[0].e.laneSpacing || 16;
+    const start = -((grp.length - 1) * spacing) / 2;
+    grp.forEach((item, idx) => { item._staggerY = item._baseY + start + idx * spacing; });
+  }
+
+  const allPolylines = [];
+  const lowestContentY = Math.max(
+    groupBoxes.reduce((m, g) => Math.max(m, g.y + g.h), 0),
+    nodeBoxes.reduce((m, n) => Math.max(m, n.y + n.h), 0)
+  );
+  const leftmostContentX = Math.min(
+    groupBoxes.reduce((m, g) => Math.min(m, g.x), cr.width),
+    nodeBoxes.reduce((m, n) => Math.min(m, n.x), cr.width)
+  );
+
+  // Pass 3: Build orthogonal polylines & render SVG paths
+  for (const item of prepared) {
+    const { e, a, b, exit, entry, p0, p1, ga, gb } = item;
+    let pts = [p0];
+    const lane = e.lane ?? 36;
+    if (e.points && Array.isArray(e.points)) {
+      pts.push(...e.points);
+    } else if (e.route === 'bottom-loop') {
+      const yMax = lowestContentY + Math.max(lane, 38) + (item._loopIdx || 0) * 26;
+      if (exit === 'right') {
+        const rx = Math.min(Math.max(a.x + a.w, ga ? ga.x + ga.w : 0) + 18, cr.width - 14);
+        pts.push([rx, p0[1]], [rx, yMax]);
+      } else {
+        pts.push([p0[0], yMax]);
+      }
+      if (entry === 'left') {
+        const lxLoop = Math.max(14, Math.min(b.x, leftmostContentX) - 22);
+        pts.push([lxLoop, yMax], [lxLoop, p1[1]]);
+      } else {
+        pts.push([p1[0], yMax]);
+      }
+    } else if (e.route === 'top-loop') {
+      const topRef = Math.min(
+        ga ? ga.y : a.y,
+        gb ? gb.y : b.y,
+        a.y, b.y
+      );
+      const yMin = Math.max(14, topRef - Math.max(lane, 26) - (item._loopIdx || 0) * 24);
+      pts.push([p0[0], yMin]);
+      if (entry === 'right' || entry === 'left') {
+        const sx = entry === 'right' ? Math.min(b.x + b.w + 22, cr.width - 14) : Math.max(14, b.x - 22);
+        pts.push([sx, yMin], [sx, p1[1]]);
+      } else {
+        pts.push([p1[0], yMin]);
+      }
+    } else if (e.route === 'right-loop') {
+      const xMax = Math.min(Math.max(a.x + a.w, b.x + b.w) + lane, cr.width - 14);
+      pts.push([xMax, p0[1]], [xMax, p1[1]]);
+    } else if (e.route === 'left-loop') {
+      const xMin = Math.max(14, Math.min(a.x, b.x) - lane);
+      pts.push([xMin, p0[1]], [xMin, p1[1]]);
+    } else if ((exit === 'right' || exit === 'left') && (entry === 'right' || entry === 'left')) {
+      if (Math.abs(p0[1] - p1[1]) > 2) {
+        const mx = item._staggerX ?? item._baseX ?? (p0[0] + p1[0]) / 2;
+        pts.push([mx, p0[1]], [mx, p1[1]]);
+      }
+    } else if ((exit === 'top' || exit === 'bottom') && (entry === 'top' || entry === 'bottom')) {
+      if (Math.abs(p0[0] - p1[0]) > 2) {
+        const my = item._staggerY ?? item._baseY ?? (p0[1] + p1[1]) / 2;
+        pts.push([p0[0], my], [p1[0], my]);
+      }
+    } else if (exit === 'bottom' || exit === 'top') {
+      pts.push([p0[0], p1[1]]);
+    } else {
+      pts.push([p1[0], p0[1]]);
+    }
+    pts.push(p1);
+    item.pts = pts;
+    allPolylines.push({ from: e.from, to: e.to, pts });
+
+    const kind = colors[e.type] ? e.type : 'default';
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', roundedPath(pts, bendRadius));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', colors[kind]);
+    path.setAttribute('stroke-width', e.width || '1.7');
+    if (e.dashed) path.setAttribute('stroke-dasharray', '6 4');
+    path.setAttribute('marker-end', `url(#arrow-${kind})`);
+    svg.appendChild(path);
+  }
+
+  // Pass 4: Smart candidate-slot label placement (avoids borders, nodes, other labels, and other edges!)
+  const placedLabels = [];
+  function labelPenalty(lx, ly, lw, lh, ownKey) {
+    const x1 = lx - lw / 2, y1 = ly - lh / 2, x2 = lx + lw / 2, y2 = ly + lh / 2;
+    let pen = 0;
+    if (x1 < 4 || y1 < 4 || x2 > cr.width - 4) pen += 1000;
+    for (const nb of nodeBoxes) {
+      if (x1 < nb.x + nb.w + 2 && nb.x - 2 < x2 && y1 < nb.y + nb.h + 2 && nb.y - 2 < y2) pen += 500;
+    }
+    for (const gb of groupBoxes) {
+      const ho = x1 < gb.x + gb.w && x2 > gb.x;
+      const vo = y1 < gb.y + gb.h && y2 > gb.y;
+      if (ho && ((y1 < gb.y + 4 && y2 > gb.y - 4) || (y1 < gb.y + gb.h + 4 && y2 > gb.y + gb.h - 4))) pen += 400;
+      if (vo && ((x1 < gb.x + 4 && x2 > gb.x - 4) || (x1 < gb.x + gb.w + 4 && x2 > gb.x + gb.w - 4))) pen += 400;
+    }
+    for (const ol of placedLabels) {
+      if (x1 < ol.x2 + 2 && ol.x1 - 2 < x2 && y1 < ol.y2 + 2 && ol.y1 - 2 < y2) pen += 300;
+    }
+    for (const pl of allPolylines) {
+      if (`${pl.from}->${pl.to}` === ownKey) continue;
+      for (let i = 0; i < pl.pts.length - 1; i++) {
+        const [ax, ay] = pl.pts[i], [bx, by] = pl.pts[i + 1];
+        if (Math.abs(ax - bx) < 1 && ax > x1 - 1 && ax < x2 + 1 && Math.min(ay, by) < y2 && Math.max(ay, by) > y1) pen += 200;
+        if (Math.abs(ay - by) < 1 && ay > y1 - 1 && ay < y2 + 1 && Math.min(ax, bx) < x2 && Math.max(ax, bx) > x1) pen += 200;
+      }
+    }
+    return pen;
+  }
+
+  for (const item of prepared) {
+    const { e, p0, p1, ga, gb, pts } = item;
+    if (!e.label) continue;
+    const lbl = document.createElement('div');
+    lbl.className = 'edge-label-box';
+    lbl.textContent = e.label;
+    lbl.style.left = '-9999px';
+    lbl.style.top = '-9999px';
+    canvas.appendChild(lbl);
+    const lr = lbl.getBoundingClientRect();
+    const lw = lr.width, lh = lr.height;
+
+    const cands = [];
+    // Preferred corridor midpoint for straight vertical cross-group edges
+    if (pts.length === 2 && Math.abs(p0[0] - p1[0]) < 2 && ga && gb && ga !== gb) {
+      const topG = ga.y < gb.y ? ga : gb;
+      const botG = ga.y < gb.y ? gb : ga;
+      if (botG.y > topG.y + topG.h + 16) cands.push([p0[0], (topG.y + topG.h + botG.y) / 2]);
+    }
+    // Sort segments longest-first and sample mid + shifted positions
+    const segList = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+      segList.push({ i, len, a: pts[i], b: pts[i + 1] });
+    }
+    segList.sort((u, v) => v.len - u.len);
+    const ratios = e.labelPos !== undefined ? [e.labelPos] : [0.5, 0.35, 0.65, 0.25, 0.75];
+    for (const seg of segList) {
+      if (seg.len < 24) continue;
+      for (const t of ratios) {
+        cands.push([seg.a[0] + (seg.b[0] - seg.a[0]) * t, seg.a[1] + (seg.b[1] - seg.a[1]) * t]);
+      }
+    }
+    if (!cands.length) cands.push([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]);
+
+    const ownKey = `${e.from}->${e.to}`;
+    let best = cands[0], bestPen = Infinity;
+    for (const [cx, cy] of cands) {
+      const pen = labelPenalty(cx, cy, lw, lh, ownKey);
+      if (pen < bestPen) { bestPen = pen; best = [cx, cy]; }
+      if (pen === 0) break;
+    }
+    lbl.style.left = `${best[0].toFixed(1)}px`;
+    lbl.style.top = `${best[1].toFixed(1)}px`;
+    lbl.dataset.edgeKey = ownKey;
+    placedLabels.push({ x1: best[0] - lw / 2, y1: best[1] - lh / 2, x2: best[0] + lw / 2, y2: best[1] + lh / 2 });
+  }
+
+  // === Auto-fit Canvas Height ===
+  const footerEl = canvas.querySelector('.footer');
+  let maxEdgeY = 0;
+  for (const pl of allPolylines) {
+    for (const [, py] of pl.pts) maxEdgeY = Math.max(maxEdgeY, py);
+  }
+  const labelElsAll = Array.from(canvas.querySelectorAll('.edge-label-box'));
+  for (const le of labelElsAll) {
+    const r = le.getBoundingClientRect();
+    maxEdgeY = Math.max(maxEdgeY, r.bottom - cr.top);
+  }
+  if (footerEl && maxEdgeY > 0) {
+    const fr = footerEl.getBoundingClientRect();
+    const fTop = fr.top - cr.top;
+    if (fTop < maxEdgeY + 20) {
+      footerEl.style.marginTop = `${Math.ceil((maxEdgeY + 26) - fTop + parseFloat(getComputedStyle(footerEl).marginTop))}px`;
+    }
+  }
+  canvas.style.minHeight = '0px';
+  const realHeight = Math.ceil(Math.max(canvas.scrollHeight, maxEdgeY + 32));
+  canvas.style.height = `${realHeight}px`;
+  cr = canvas.getBoundingClientRect();
+
+  // === Runtime Pixel-Level Geometry Audit (with exact pixel coords & deltas!) ===
+  const runtimeIssues = [];
+
+  // 1. E-BROKEN-IMG
+  for (const img of canvas.querySelectorAll('img')) {
+    if (!img.complete || img.naturalWidth === 0) {
+      runtimeIssues.push({ severity: 'ERROR', code: 'E-BROKEN-IMG', message: `Image '${img.alt || img.src.slice(0, 32)}' failed to load (naturalWidth=0).` });
+    }
+  }
+
+  // 2. E-NODE-OVERLAP
+  for (let i = 0; i < nodeBoxes.length; i++) {
+    for (let j = i + 1; j < nodeBoxes.length; j++) {
+      const A = nodeBoxes[i], B = nodeBoxes[j];
+      const ox = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x);
+      const oy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+      if (ox > 1 && oy > 1) {
+        runtimeIssues.push({ severity: 'ERROR', code: 'E-NODE-OVERLAP', message: `Nodes '${A.id}' and '${B.id}' overlap by ${ox.toFixed(0)}x${oy.toFixed(0)}px.` });
+      }
+    }
+  }
+
+  // 3. E-CANVAS-CLIP
+  for (const pl of allPolylines) {
+    for (const [px, py] of pl.pts) {
+      if (px < 4 || py < 4 || px > cr.width - 4 || py > realHeight - 4) {
+        runtimeIssues.push({ severity: 'ERROR', code: 'E-CANVAS-CLIP', message: `Edge '${pl.from}->${pl.to}' point (${px.toFixed(0)},${py.toFixed(0)}) exceeds canvas (${cr.width.toFixed(0)}x${realHeight}).` });
+        break;
+      }
+    }
+  }
+
+  // 4. E-STACKED-EDGES
+  const segs = [];
+  for (const pl of allPolylines) {
+    for (let i = 0; i < pl.pts.length - 1; i++) {
+      const [x1, y1] = pl.pts[i], [x2, y2] = pl.pts[i + 1];
+      if (Math.hypot(x2 - x1, y2 - y1) > 4) segs.push({ key: `${pl.from}->${pl.to}`, x1, y1, x2, y2 });
+    }
+  }
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = i + 1; j < segs.length; j++) {
+      const s1 = segs[i], s2 = segs[j];
+      if (s1.key === s2.key) continue;
+      if (Math.abs(s1.x1 - s1.x2) < 1 && Math.abs(s2.x1 - s2.x2) < 1 && Math.abs(s1.x1 - s2.x1) < 3) {
+        const ov = Math.min(Math.max(s1.y1, s1.y2), Math.max(s2.y1, s2.y2)) - Math.max(Math.min(s1.y1, s1.y2), Math.min(s2.y1, s2.y2));
+        if (ov > 10) runtimeIssues.push({ severity: 'ERROR', code: 'E-STACKED-EDGES', message: `Edges '${s1.key}' and '${s2.key}' stack vertically at x=${s1.x1.toFixed(0)} (${ov.toFixed(0)}px).` });
+      }
+      if (Math.abs(s1.y1 - s1.y2) < 1 && Math.abs(s2.y1 - s2.y2) < 1 && Math.abs(s1.y1 - s2.y1) < 3) {
+        const ov = Math.min(Math.max(s1.x1, s1.x2), Math.max(s2.x1, s2.x2)) - Math.max(Math.min(s1.x1, s1.x2), Math.min(s2.x1, s2.x2));
+        if (ov > 10) runtimeIssues.push({ severity: 'ERROR', code: 'E-STACKED-EDGES', message: `Edges '${s1.key}' and '${s2.key}' stack horizontally at y=${s1.y1.toFixed(0)} (${ov.toFixed(0)}px).` });
+      }
+    }
+  }
+
+  // 5. E-EDGE-THROUGH-CARD
+  for (const pl of allPolylines) {
+    for (let i = 0; i < pl.pts.length - 1; i++) {
+      const [x1, y1] = pl.pts[i], [x2, y2] = pl.pts[i + 1];
+      const minX = Math.min(x1, x2), maxX = Math.max(x1, x2), minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+      for (const nb of nodeBoxes) {
+        if (nb.id === pl.from || nb.id === pl.to) continue;
+        if (Math.abs(x1 - x2) < 1 && x1 > nb.x + 2 && x1 < nb.x + nb.w - 2 && minY < nb.y + nb.h - 2 && maxY > nb.y + 2) {
+          runtimeIssues.push({ severity: 'ERROR', code: 'E-EDGE-THROUGH-CARD', message: `Edge '${pl.from}->${pl.to}' passes vertically through '${nb.id}' at x=${x1.toFixed(0)}.` });
+        }
+        if (Math.abs(y1 - y2) < 1 && y1 > nb.y + 2 && y1 < nb.y + nb.h - 2 && minX < nb.x + nb.w - 2 && maxX > nb.x + 2) {
+          runtimeIssues.push({ severity: 'ERROR', code: 'E-EDGE-THROUGH-CARD', message: `Edge '${pl.from}->${pl.to}' passes horizontally through '${nb.id}' at y=${y1.toFixed(0)}.` });
+        }
+      }
+    }
+  }
+
+  // 6. E-LABEL-ON-BORDER, E-LABEL-ON-CARD, E-LABEL-OVERLAP, E-EDGE-THROUGH-LABEL
+  const labelBoxes = labelElsAll.map(le => {
+    const r = le.getBoundingClientRect();
+    return { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height, txt: le.textContent, ownKey: le.dataset.edgeKey || '' };
+  });
+  for (let i = 0; i < labelBoxes.length; i++) {
+    const lb = labelBoxes[i];
+    if (lb.x < 2 || lb.y < 2 || lb.x + lb.w > cr.width - 2 || lb.y + lb.h > realHeight - 2) {
+      runtimeIssues.push({ severity: 'ERROR', code: 'E-CANVAS-CLIP', message: `Edge label '${lb.txt}' at (${lb.x.toFixed(0)},${lb.y.toFixed(0)}) clipped at canvas edge.` });
+    }
+    for (let j = i + 1; j < labelBoxes.length; j++) {
+      const lb2 = labelBoxes[j];
+      const ox = Math.min(lb.x + lb.w, lb2.x + lb2.w) - Math.max(lb.x, lb2.x);
+      const oy = Math.min(lb.y + lb.h, lb2.y + lb2.h) - Math.max(lb.y, lb2.y);
+      if (ox > 0 && oy > 0) {
+        runtimeIssues.push({ severity: 'ERROR', code: 'E-LABEL-OVERLAP', message: `Edge labels '${lb.txt}' and '${lb2.txt}' overlap by ${ox.toFixed(0)}x${oy.toFixed(0)}px.` });
+      }
+    }
+    for (const nb of nodeBoxes) {
+      const ox = Math.min(lb.x + lb.w, nb.x + nb.w) - Math.max(lb.x, nb.x);
+      const oy = Math.min(lb.y + lb.h, nb.y + nb.h) - Math.max(lb.y, nb.y);
+      if (ox > 1 && oy > 1) {
+        runtimeIssues.push({ severity: 'ERROR', code: 'E-LABEL-ON-CARD', message: `Edge label '${lb.txt}' overlaps node '${nb.id}' by ${ox.toFixed(0)}x${oy.toFixed(0)}px.` });
+      }
+    }
+    for (const gb of groupBoxes) {
+      const horizOverlap = lb.x < gb.x + gb.w && lb.x + lb.w > gb.x;
+      const vertOverlap = lb.y < gb.y + gb.h && lb.y + lb.h > gb.y;
+      if (horizOverlap && ((lb.y < gb.y + 3 && lb.y + lb.h > gb.y - 3) || (lb.y < gb.y + gb.h + 3 && lb.y + lb.h > gb.y + gb.h - 3))) {
+        runtimeIssues.push({ severity: 'ERROR', code: 'E-LABEL-ON-BORDER', message: `Edge label '${lb.txt}' (y=${lb.y.toFixed(0)}..${(lb.y+lb.h).toFixed(0)}) overlaps horizontal border of '${gb.id}'.` });
+      }
+      if (vertOverlap && ((lb.x < gb.x + 3 && lb.x + lb.w > gb.x - 3) || (lb.x < gb.x + gb.w + 3 && lb.x + lb.w > gb.x + gb.w - 3))) {
+        runtimeIssues.push({ severity: 'ERROR', code: 'E-LABEL-ON-BORDER', message: `Edge label '${lb.txt}' (x=${lb.x.toFixed(0)}..${(lb.x+lb.w).toFixed(0)}) overlaps vertical border of '${gb.id}'.` });
+      }
+    }
+    for (const s of segs) {
+      if (s.key === lb.ownKey) continue;
+      if (Math.abs(s.x1 - s.x2) < 1 && s.x1 > lb.x + 1 && s.x1 < lb.x + lb.w - 1 && Math.min(s.y1, s.y2) < lb.y + lb.h && Math.max(s.y1, s.y2) > lb.y) {
+        runtimeIssues.push({ severity: 'ERROR', code: 'E-EDGE-THROUGH-LABEL', message: `Edge '${s.key}' passes through label '${lb.txt}' at x=${s.x1.toFixed(0)}.` });
+      }
+      if (Math.abs(s.y1 - s.y2) < 1 && s.y1 > lb.y + 1 && s.y1 < lb.y + lb.h - 1 && Math.min(s.x1, s.x2) < lb.x + lb.w && Math.max(s.x1, s.x2) > lb.x) {
+        runtimeIssues.push({ severity: 'ERROR', code: 'E-EDGE-THROUGH-LABEL', message: `Edge '${s.key}' passes through label '${lb.txt}' at y=${s.y1.toFixed(0)}.` });
+      }
+    }
+  }
+
+  // 7. E-EDGE-THROUGH-TEXT
+  const textBoxes = Array.from(canvas.querySelectorAll('.group-title, .group-meta')).map(el => {
+    const r = el.getBoundingClientRect();
+    return { txt: el.textContent.trim(), x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height };
+  });
+  for (const pl of allPolylines) {
+    for (let i = 0; i < pl.pts.length - 1; i++) {
+      const [x1, y1] = pl.pts[i], [x2, y2] = pl.pts[i + 1];
+      const minX = Math.min(x1, x2), maxX = Math.max(x1, x2), minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+      for (const tb of textBoxes) {
+        if (!tb.txt || tb.w < 2) continue;
+        if (Math.abs(x1 - x2) < 1 && x1 > tb.x && x1 < tb.x + tb.w && minY < tb.y + tb.h && maxY > tb.y) {
+          runtimeIssues.push({ severity: 'ERROR', code: 'E-EDGE-THROUGH-TEXT', message: `Edge '${pl.from}->${pl.to}' crosses text '${tb.txt}'.` });
+        }
+        if (Math.abs(y1 - y2) < 1 && y1 > tb.y && y1 < tb.y + tb.h && minX < tb.x + tb.w && maxX > tb.x) {
+          runtimeIssues.push({ severity: 'ERROR', code: 'E-EDGE-THROUGH-TEXT', message: `Edge '${pl.from}->${pl.to}' crosses text '${tb.txt}'.` });
+        }
+      }
+    }
+  }
+
+  // 8. W-EDGE-CROSS
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = i + 1; j < segs.length; j++) {
+      const a = segs[i], b = segs[j];
+      if (a.key === b.key) continue;
+      const aVert = Math.abs(a.x1 - a.x2) < 1, bVert = Math.abs(b.x1 - b.x2) < 1;
+      const aHoriz = Math.abs(a.y1 - a.y2) < 1, bHoriz = Math.abs(b.y1 - b.y2) < 1;
+      if (aVert && bHoriz && a.x1 > Math.min(b.x1, b.x2) + 2 && a.x1 < Math.max(b.x1, b.x2) - 2 && b.y1 > Math.min(a.y1, a.y2) + 2 && b.y1 < Math.max(a.y1, a.y2) - 2) {
+        runtimeIssues.push({ severity: 'WARN', code: 'W-EDGE-CROSS', message: `Edges '${a.key}' and '${b.key}' cross at (${a.x1.toFixed(0)},${b.y1.toFixed(0)}).` });
+      } else if (aHoriz && bVert && b.x1 > Math.min(a.x1, a.x2) + 2 && b.x1 < Math.max(a.x1, a.x2) - 2 && a.y1 > Math.min(b.y1, b.y2) + 2 && a.y1 < Math.max(b.y1, b.y2) - 2) {
+        runtimeIssues.push({ severity: 'WARN', code: 'W-EDGE-CROSS', message: `Edges '${a.key}' and '${b.key}' cross at (${b.x1.toFixed(0)},${a.y1.toFixed(0)}).` });
+      }
+    }
+  }
+
+  // 9. E-TEXT-OVERFLOW (comprehensive coverage across ALL text containers + chips!)
+  for (const el of canvas.querySelectorAll('.card-title, .card-sub, .gantt-bar, .gantt-task, .gantt-phase, .ms-label, .group-title, .legend-item, .brand-chip')) {
+    if (el.scrollWidth > el.clientWidth + 2) {
+      runtimeIssues.push({ severity: 'ERROR', code: 'E-TEXT-OVERFLOW', message: `Overflow (${el.scrollWidth - el.clientWidth}px) in '.${el.className.split(' ')[0]}': '${el.textContent.trim().slice(0, 24)}'.` });
+    }
+  }
+
+  const metaScript = document.createElement('script');
+  metaScript.type = 'application/json';
+  metaScript.id = 'zhitu-runtime-meta';
+  metaScript.textContent = JSON.stringify({ width: Math.ceil(cr.width), height: realHeight });
+  document.body.appendChild(metaScript);
+
+  const outScript = document.createElement('script');
+  outScript.type = 'application/json';
+  outScript.id = 'zhitu-runtime-audit';
+  outScript.textContent = JSON.stringify(runtimeIssues);
+  document.body.appendChild(outScript);
+})();
+</script>
+</body>
+</html>

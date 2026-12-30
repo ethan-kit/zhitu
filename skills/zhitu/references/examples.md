@@ -1,0 +1,188 @@
+# zhitu 声明式 HTML 组件与路由范本（全 4 种图型）
+
+直接复制 `assets/template.html`，替换 `__STYLE__`（`apple` / `google`）、`__MODE__`（`light`）、`__TITLE__`、`__WIDTH__`（架构图推荐 `1440`，流程图/状态机推荐 `1360`，甘特图推荐 `1440`）、`__HEIGHT__`（运行时会自动按内容精确调整高度）、`__BODY__`、`__EDGES_JSON__`。
+
+---
+
+## 0. 连线路由参数速查（`#zhitu-edges` JSON）
+
+| 字段 | 说明 | 示例 |
+| :--- | :--- | :--- |
+| `from` / `to` | 起止节点 `id`（必须是具体卡片/菱形/圆点，不能是 `.group`） | `"c_web"` → `"c_nginx"` |
+| `type` | `default`（灰）/ `accent`（蓝主链）/ `error`（红告警） | `"accent"` |
+| `dashed` | 虚线（回调、退回、告警） | `true` |
+| `exit` / `entry` | 指定进出边：`left` / `right` / `top` / `bottom`（可省略自动推断） | `"right"` / `"left"` |
+| `exitOffset` / `entryOffset` | 端口偏移比例 `0.15~0.85`（**省略时同口多线自动按 `1/(n+1)` 均匀散开！**） | `0.3` |
+| `midX` / `midY` | 手动指定中间折线坐标（尊重显式值，不再被覆盖） | `360` |
+| `laneSpacing` | 平行错道间距（默认 `18`px，可按通道宽度调小或调大） | `14` |
+| `route` | 特殊外圈路由：`top-loop`（顶部绕行，支持 `entry:"right"` 侧边进入） / `bottom-loop`（底部绕行，支持 `entry:"left"`） | `"bottom-loop"` |
+| `lane` | 绕行外边距（px，默认 `28`） | `42` |
+| `points` | 完全自定义折线绝对路径点 `[[x1,y1], [x2,y2], ...]` | `[[1280,180],[1380,180],[1380,680]]` |
+| `label` | 边标签文字（自动在候选槽位中避开节点、边框、其他线与标签） | `"HTTPS"` |
+| `labelPos` | 手动微调标签：`{seg, t, dx, dy}`（如 `{"seg": 1, "t": 0.35, "dy": -12}`） | `{"t": 0.4}` |
+
+---
+
+## 1. 架构 / 部署拓扑图（Tonal 分区在 Google 自动显色、Apple 自动纯中性）
+
+```html
+<div class="header">
+  <div>
+    <div class="title">AI Agent &amp; RAG 平台总体架构</div>
+    <div class="subtitle">多端接入 · 统一网关 · RAG 混合检索 · 多模型推理闭环</div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="swatch accent"></span>主链路</div>
+    <div class="legend-item"><span class="swatch"></span>落库 / 协作</div>
+    <div class="legend-item"><span class="swatch error dashed"></span>拦截告警</div>
+  </div>
+</div>
+
+<div class="arch-layout">
+  <div class="group tonal-neutral" id="grp_in">
+    <div class="group-hdr"><div class="group-title">接入层</div><div class="group-meta">多端入口</div></div>
+    <div class="card-stack" style="height:calc(100% - 36px); justify-content:space-around;">
+      <div class="card" id="c_web"><div class="badge blue"><!-- icons.py client --></div><div class="card-body"><div class="card-title">Web 工作台</div><div class="card-sub">对话与知识库管理</div></div></div>
+      <div class="card" id="c_ide"><div class="badge neutral"><!-- icons.py --brand github --></div><div class="card-body"><div class="card-title">IDE / CLI 插件</div><div class="card-sub">开发者工作流集成</div></div></div>
+      <div class="card" id="c_bot"><div class="badge red"><!-- icons.py --brand feishu --></div><div class="card-body"><div class="card-title">飞书 / Slack 机器人</div><div class="card-sub">群聊问答与推送</div></div></div>
+    </div>
+  </div>
+
+  <div class="col-stack">
+    <div class="group tonal-blue" id="grp_gw">
+      <div class="group-hdr"><div class="group-title">网关与安全层</div></div>
+      <div class="grid-2">
+        <div class="card" id="c_nginx"><div class="badge green"><!-- icons.py --brand nginx --></div><div class="card-body"><div class="card-title">Nginx 入口网关</div><div class="card-sub">TLS 卸载 · 负载均衡</div></div></div>
+        <div class="card" id="c_apigw"><div class="badge blue"><!-- icons.py shield --></div><div class="card-body"><div class="card-title">API 网关</div><div class="card-sub">鉴权 · 限流 · 审计</div></div></div>
+      </div>
+    </div>
+    <div class="group tonal-purple" id="grp_ai"><!-- .grid-4 AI cards + .brand-strip --></div>
+    <div class="group tonal-green" id="grp_data"><!-- .grid-4 Storage cards vertically aligned! --></div>
+  </div>
+</div>
+```
+
+> 多线汇入同一个入口（如 `c_web` / `c_ide` / `c_bot` → `c_nginx`）时，直接写三条 edge 即可，路由器自动把三个落点散开到 `25% / 50% / 75%` 并自动错道！
+
+---
+
+## 2. 流程图 + 判断菱形（自动 4 顶点锚点）
+
+```html
+<div class="diamond-wrap" id="dec_sast">
+  <svg class="diamond-svg" viewBox="0 0 260 76" preserveAspectRatio="none">
+    <polygon points="130,2 258,38 130,74 2,38" fill="var(--decision-bg)" stroke="var(--decision-border)" stroke-width="1.4"/>
+  </svg>
+  <div class="diamond-text">静态扫描（SAST）通过？</div>
+</div>
+```
+
+---
+
+## 3. 状态机（起始圆点自动对齐 + 终态药丸 + `bottom-loop` 左进回环）
+
+```html
+<div style="display:grid; grid-template-columns: 36px repeat(4, 1fr); gap: 68px 80px; align-items:center;">
+  <div class="start-dot" id="s_start"></div>
+  <div class="card" id="s_pending">
+    <div class="badge amber"><!-- icons.py clock --></div>
+    <div class="card-body"><div class="card-title">待审批 Pending</div><div class="card-sub">等待审批人确认</div></div>
+  </div>
+  <div class="card" id="s_build">
+    <div class="badge blue"><!-- icons.py model --></div>
+    <div class="card-body"><div class="card-title">构建中 Building</div><div class="card-sub">编译 · 单测 · 打包</div></div>
+  </div>
+  <div class="card" id="s_canary">
+    <div class="badge purple"><!-- icons.py broadcast --></div>
+    <div class="card-body"><div class="card-title">灰度发布 Canary</div><div class="card-sub">10% 流量验证 15m</div></div>
+  </div>
+  <div class="card" id="s_released">
+    <div class="badge green"><!-- icons.py rocket --></div>
+    <div class="card-body"><div class="card-title">全量发布 Released</div><div class="card-sub">全量流量生效</div></div>
+    <div class="pills"><span class="pill green">终态</span></div>
+  </div>
+
+  <div></div>
+  <div class="card" id="s_cancel">
+    <div class="badge neutral"><!-- icons.py doc --></div>
+    <div class="card-body"><div class="card-title">已取消 Cancelled</div><div class="card-sub">审批拒绝或撤回</div></div>
+    <div class="pills"><span class="pill">终态</span></div>
+  </div>
+  <div class="card" id="s_fail">
+    <div class="badge red"><!-- icons.py shield --></div>
+    <div class="card-body"><div class="card-title">构建失败 Failed</div><div class="card-sub">编译或单测不通过</div></div>
+    <div class="pills"><span class="pill red">终态</span></div>
+  </div>
+  <div></div>
+  <div class="card" id="s_rollback">
+    <div class="badge red"><!-- icons.py queue --></div>
+    <div class="card-body"><div class="card-title">已回滚 RolledBack</div><div class="card-sub">自动回切上一版本</div></div>
+    <div class="pills"><span class="pill red">终态</span></div>
+  </div>
+</div>
+```
+
+状态机连线 JSON（`s_start → s_pending` 自动垂直居中成直线，底部大回环 `bottom-loop` 自动绕行）：
+```json
+[
+  {"from": "s_start", "to": "s_pending", "type": "accent"},
+  {"from": "s_pending", "to": "s_build", "label": "审批通过", "type": "accent"},
+  {"from": "s_pending", "to": "s_cancel", "label": "审批拒绝", "type": "default", "exit": "bottom", "entry": "top"},
+  {"from": "s_build", "to": "s_canary", "label": "构建成功", "type": "accent"},
+  {"from": "s_build", "to": "s_fail", "label": "构建失败", "type": "default", "exit": "bottom", "entry": "top"},
+  {"from": "s_canary", "to": "s_released", "label": "指标正常 15m", "type": "accent"},
+  {"from": "s_canary", "to": "s_rollback", "label": "错误率 > 1%", "type": "error", "exit": "bottom", "entry": "left"},
+  {"from": "s_released", "to": "s_rollback", "label": "线上 P0 故障", "type": "error", "dashed": true, "exit": "bottom", "entry": "top"},
+  {"from": "s_rollback", "to": "s_pending", "label": "修复后重新发起", "type": "default", "dashed": true, "exit": "bottom", "entry": "left", "route": "bottom-loop", "lane": 42}
+]
+```
+
+---
+
+## 4. 动态 N 周甘特图（支持 `--gantt-cols`、跨周 `span K`、按工期比例 `--w` / `--offset`）
+
+```html
+<div class="gantt">
+  <div class="gantt-grid" style="--gantt-cols: 6; --gantt-task-w: 260px;">
+    <div class="gantt-head">阶段 / 任务</div>
+    <div class="gantt-head">W1<small>第 1 周</small></div>
+    <div class="gantt-head">W2<small>第 2 周</small></div>
+    <div class="gantt-head">W3<small>第 3 周</small></div>
+    <div class="gantt-head">W4<small>第 4 周</small></div>
+    <div class="gantt-head">W5<small>第 5 周</small></div>
+    <div class="gantt-head">W6<small>第 6 周</small></div>
+
+    <div class="gantt-phase blue"><span>阶段 1 · 基础底座</span><span>W1–W2 · 合计 10d</span></div>
+    <div class="gantt-row even">
+      <div class="gantt-task"><span class="dot blue"></span>网关鉴权与多租户底座</div>
+      <div class="gantt-cell"><div class="gantt-bar blue">5d · 鉴权与限流</div></div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+    </div>
+    <div class="gantt-row odd">
+      <div class="gantt-task"><span class="dot purple"></span>Agent 工具调用与多模型路由</div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+      <div class="gantt-cell"><div class="gantt-bar purple" style="--w: 80%; --offset: 0%;">4d · 核心联调</div></div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div>
+    </div>
+    <div class="gantt-row even">
+      <div class="gantt-task"><span class="dot red"></span>全链路压测与风控拦截</div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+      <div class="gantt-cell"><div class="gantt-bar red">5d · 压测过关</div></div>
+      <div class="gantt-cell"></div>
+    </div>
+  </div>
+</div>
+```
+
+---
+
+## 5. 最小完整可运行骨架示例
+
+将 `assets/template.html` 中的占位符按如下替换即可直接跑通 `audit.py` + `render.py --both`：
+- `__STYLE__` → `apple`
+- `__MODE__` → `light`
+- `__TITLE__` → `系统总体架构`
+- `__WIDTH__` → `1440`
+- `__HEIGHT__` → `780`
+- `__BODY__` → 上方任意一段 `.header` + 主体布局 + `<div class="footer"><span>系统总体架构</span><span>架构视图</span></div>`
+- `__EDGES_JSON__` → 连线 JSON 数组（甘特图等无线图填 `[]`）
