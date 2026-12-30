@@ -51,6 +51,7 @@ class ZhituHTMLInspector(HTMLParser):
         self.nodes: list[str] = []
         self.gantt_bars: list[tuple[str, str]] = []
         self.has_legend = False
+        self.legend_swatches: set[str] = set()
         self.has_footer = False
         self.remote_imgs: list[str] = []
         self.data_svg_imgs: list[str] = []
@@ -78,6 +79,13 @@ class ZhituHTMLInspector(HTMLParser):
             self.nodes.append(eid)
         if "legend" in classes:
             self.has_legend = True
+        if "swatch" in classes:
+            if "error" in classes:
+                self.legend_swatches.add("error")
+            elif "accent" in classes:
+                self.legend_swatches.add("accent")
+            else:
+                self.legend_swatches.add("default")
         if "footer" in classes:
             self.has_footer = True
         if "gantt-bar" in classes:
@@ -171,6 +179,8 @@ def audit_html(path: pathlib.Path, strict: bool = False) -> list[Issue]:
         edge_types.add(etype)
         incident.add(frm)
         incident.add(to)
+        if frm and frm == to:
+            issues.append(Issue("ERROR", "E-SELF-LOOP", f"Edge #{idx} '{frm}->{to}' is a self-loop on the same node."))
         if frm not in p.ids:
             issues.append(Issue("ERROR", "E-BROKEN-EDGE-REF", f"Edge #{idx} source id '{frm}' does not exist in HTML."))
         elif "group" in p.ids[frm]:
@@ -182,9 +192,13 @@ def audit_html(path: pathlib.Path, strict: bool = False) -> list[Issue]:
         if etype not in VALID_EDGE_TYPES:
             issues.append(Issue("ERROR", "E-INVALID-EDGE-TYPE", f"Edge #{idx} uses invalid type {etype!r}. Allowed: {sorted(VALID_EDGE_TYPES)}."))
 
-    # 5. [E-MISSING-LEGEND]
+    # 5. [E-MISSING-LEGEND] & [W-LEGEND-MISMATCH]
     if len(edge_types) >= 2 and not p.has_legend:
         issues.append(Issue("ERROR", "E-MISSING-LEGEND", f"Diagram uses {len(edge_types)} edge types but is missing a .legend bar."))
+    if p.has_legend and edges:
+        for sw in sorted(p.legend_swatches):
+            if sw in ("error", "accent") and sw not in edge_types:
+                issues.append(Issue("WARN", "W-LEGEND-MISMATCH", f"Legend declares '{sw}' swatch but diagram has no '{sw}' edges."))
 
     # 6. [E-CANDY-CARDS]
     highlighted = [

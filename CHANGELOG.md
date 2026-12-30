@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.0.2 (2026-12-30)
+
+- **箭头门禁三件套与路由器收尾加固（`template.html`）**：
+  - 新增 `E-ARROW-DIRECTION`（末段必须严格沿入口法线进边）、`E-ARROW-DETACHED`（终点距目标边框 ≤ 2px 且在边区间内）、`E-EDGE-NOT-RENDERED`（声明边数必须等于实际渲染 `<path>` 数）；
+  - `inferSides()` 升级为分组方位优先（左组→右组永远 `right→left`，上组→下组永远 `bottom→top`），消除高画布下箭头朝上误判；
+  - `exitOffset` / `entryOffset` 自动 clamp 到 `[0.08, 0.92]`；同侧进出（`left→left` 等）走外侧不穿卡；`right-loop` / `left-loop` 统一支持 `lane` 参数（默认 `16`）；
+  - 静态与运行时均新增 `E-SELF-LOOP`（自环边）与 `W-LEGEND-MISMATCH`（图例与实际边类型不一致），`E-CANVAS-CLIP` 补充检查卡片右/底越界。
+- **`--pdf` 裁切修复、跨平台与防伪造（`render.py`）**：
+  - 导出 PDF 前自动注入 `@page { size: {w}px {h}px; margin: 0 }`，输出完整 1 页精确尺寸矢量 PDF，解决宽图右侧裁切；
+  - 所有 Chrome `subprocess.run` 补齐 `encoding="utf-8", errors="replace"`，修复中文 Windows 解码风险；`--html` 标题增加 `html.escape()`；
+  - 运行时门禁校验动态 `data-zhitu-audited="1"` 与 `declaredEdges` 边数对账，防止手写空数组静态伪造审计标记。
+- **甘特里程碑修复与范本/测试入库**：
+  - `template.html` 修复 `.ms-diamond`（`display: block`）并兼容 `.ms` / `.ms-cell`；`examples.md` 补全完整可运行的流程图范本与标准 `.ms-cell` 里程碑行；
+  - 新增入库自动化回归测试套件 `tests/test_zhitu.py`（覆盖箭头三件套、同侧路由、假 PASS 伪造、`--pdf` 尺寸校验与考题一/二全量正例回归，无 Chrome 环境自动跳过）。
+
 ## v1.0.1 (2026-12-30)
 
 - **门禁严密性与鲁棒性修复**：

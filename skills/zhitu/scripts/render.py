@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import html as html_mod
 import json
 import pathlib
 import re
@@ -99,7 +100,7 @@ def inspect_runtime(
         html_path.resolve().as_uri(),
     ]
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"Runtime audit timed out after 30s: {exc}")
     if res.returncode != 0:
@@ -108,13 +109,14 @@ def inspect_runtime(
     real_w, real_h = w, h
     mm = re.search(r'<script[^>]*id="zhitu-runtime-meta"[^>]*>(.*?)</script>', res.stdout, re.S)
     ma = re.search(r'<script[^>]*id="zhitu-runtime-audit"[^>]*>(.*?)</script>', res.stdout, re.S)
-    if not mm or not ma:
+    has_audited_attr = 'data-zhitu-audited="1"' in res.stdout[:800]
+    if not mm or not ma or not has_audited_attr:
         return (real_w, real_h), [{
             "severity": "ERROR",
             "code": "E-MISSING-RUNTIME-AUDIT",
             "message": (
                 "HTML did not execute zhitu template runtime audit "
-                "(#zhitu-runtime-meta / #zhitu-runtime-audit missing). "
+                "(missing data-zhitu-audited / #zhitu-runtime-meta / #zhitu-runtime-audit). "
                 "Build diagrams from assets/template.html."
             ),
         }]
@@ -123,6 +125,23 @@ def inspect_runtime(
     real_w = int(meta.get("width", w))
     real_h = int(meta.get("height", h))
     issues: list[dict] = json.loads(ma.group(1))
+
+    # Cross-check declared edges count vs renderedEdges to catch forged/stale audit tags
+    me = re.search(r'<script[^>]*id="zhitu-edges"[^>]*>(.*?)</script>', html_path.read_text(encoding="utf-8"), re.S)
+    if me and me.group(1).strip():
+        try:
+            decl = json.loads(me.group(1))
+            if isinstance(decl, list) and int(meta.get("declaredEdges", -1)) != len(decl):
+                issues.append({
+                    "severity": "ERROR",
+                    "code": "E-MISSING-RUNTIME-AUDIT",
+                    "message": (
+                        f"Runtime meta declaredEdges ({meta.get('declaredEdges')}) does not match "
+                        f"#zhitu-edges length ({len(decl)})."
+                    ),
+                })
+        except Exception:
+            pass
     for i in issues:
         if strict and i.get("severity") == "WARN":
             i["severity"] = "ERROR"
@@ -146,7 +165,7 @@ def screenshot_html(browser: str, html_path: pathlib.Path, out_png: pathlib.Path
         html_path.resolve().as_uri(),
     ]
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"Browser render timed out after 30s: {exc}")
     if res.returncode != 0 or not out_png.exists() or out_png.stat().st_size == 0:
@@ -154,35 +173,50 @@ def screenshot_html(browser: str, html_path: pathlib.Path, out_png: pathlib.Path
     print(f"OK [png {scale}x {w}x{h}] -> {out_png} ({out_png.stat().st_size} bytes)")
 
 
-def export_pdf(browser: str, html_path: pathlib.Path, out_pdf: pathlib.Path) -> None:
+def export_pdf(browser: str, html_path: pathlib.Path, out_pdf: pathlib.Path, w: int, h: int) -> None:
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
+    # Inject exact @page dimensions so Chrome exports a single unclipped vector page
+    raw_html = html_path.read_text(encoding="utf-8")
+    page_css = (
+        f"<style>@page {{ size: {w}px {h}px; margin: 0; }} "
+        f"@media print {{ html, body {{ margin: 0; padding: 0; width: {w}px; height: {h}px; overflow: hidden; }} "
+        f".canvas {{ box-shadow: none !important; }} }}</style>"
+    )
+    pdf_html_text = raw_html.replace("</head>", f"{page_css}\n</head>", 1) if "</head>" in raw_html else page_css + raw_html
+    pdf_tmp = html_path.with_name(html_path.stem + "-pdf.html")
+    pdf_tmp.write_text(pdf_html_text, encoding="utf-8")
     cmd = [
         browser,
         "--headless=new",
         "--disable-gpu",
         "--no-sandbox",
+        f"--window-size={w},{h}",
         "--virtual-time-budget=2500",
         "--no-pdf-header-footer",
         f"--print-to-pdf={out_pdf}",
-        html_path.resolve().as_uri(),
+        pdf_tmp.resolve().as_uri(),
     ]
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"PDF export timed out after 30s: {exc}")
+    finally:
+        if pdf_tmp.exists():
+            pdf_tmp.unlink()
     if res.returncode != 0 or not out_pdf.exists() or out_pdf.stat().st_size == 0:
         raise RuntimeError(f"PDF export failed: {res.stderr.strip() or res.stdout.strip()}")
-    print(f"OK [pdf] -> {out_pdf} ({out_pdf.stat().st_size} bytes)")
+    print(f"OK [pdf {w}x{h}] -> {out_pdf} ({out_pdf.stat().st_size} bytes)")
 
 
 def write_interactive_html(light_png: pathlib.Path, dark_png: pathlib.Path, out_html: pathlib.Path, title: str) -> None:
+    safe_title = html_mod.escape(title, quote=True)
     lb64 = base64.b64encode(light_png.read_bytes()).decode("ascii")
     db64 = base64.b64encode(dark_png.read_bytes()).decode("ascii")
     viewer = f"""<!DOCTYPE html>
 <html lang="zh-CN" data-mode="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
+<title>{safe_title}</title>
 <style>
   html,body{{margin:0;height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei",sans-serif}}
   html[data-mode="light"] body{{background:#F5F5F7}} html[data-mode="dark"] body{{background:#0B0B0D}}
@@ -197,8 +231,8 @@ def write_interactive_html(light_png: pathlib.Path, dark_png: pathlib.Path, out_
 </head>
 <body>
 <div id="stage">
-  <img id="img-light" src="data:image/png;base64,{lb64}" alt="{title} (light)"/>
-  <img id="img-dark" src="data:image/png;base64,{db64}" alt="{title} (dark)"/>
+  <img id="img-light" src="data:image/png;base64,{lb64}" alt="{safe_title} (light)"/>
+  <img id="img-dark" src="data:image/png;base64,{db64}" alt="{safe_title} (dark)"/>
 </div>
 <div id="bar">
   <button id="toggle">切换深色 / 浅色</button>
@@ -284,7 +318,7 @@ def render_one_style(
                 raise SystemExit("--single requires --out")
             screenshot_html(browser, audit_html, args.out, w, h, args.scale)
             if args.pdf:
-                export_pdf(browser, audit_html, args.out.with_suffix(".pdf"))
+                export_pdf(browser, audit_html, args.out.with_suffix(".pdf"), w, h)
             return 0
 
         emitted: dict[str, pathlib.Path] = {}
@@ -295,7 +329,7 @@ def render_one_style(
             screenshot_html(browser, tmp_html, out_png, w, h, args.scale)
             emitted[mode] = out_png
             if args.pdf:
-                export_pdf(browser, tmp_html, out_dir / f"{base}-{mode}.pdf")
+                export_pdf(browser, tmp_html, out_dir / f"{base}-{mode}.pdf", w, h)
         if args.html and "light" in emitted and "dark" in emitted:
             write_interactive_html(emitted["light"], emitted["dark"], out_dir / f"{base}.html", base)
     return 0

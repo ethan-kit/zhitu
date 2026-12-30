@@ -16,14 +16,14 @@
 | `midX` / `midY` | 手动指定中间折线坐标（尊重显式值，不再被覆盖） | `360` |
 | `laneSpacing` | 平行错道间距（垂直通道默认 `18`px、水平通道默认 `16`px） | `14` |
 | `route` | 外圈绕行：`top-loop` / `bottom-loop` / `right-loop` / `left-loop`（均按整图最外沿自动绕行并多线错道） | `"bottom-loop"` |
-| `lane` | 绕行外边距（px，默认 `36`） | `42` |
+| `lane` | 绕行外边距（px：`bottom-loop` 默认 `38`、`top-loop` 默认 `26`、`right-loop`/`left-loop` 默认 `16`、同侧进出默认 `24`） | `42` |
 | `points` | 自定义严格正交路径点 `[[x1,y1], ...]`（**跨层告警优先用 `route:"bottom-loop"` / `"right-loop"`，严禁斜线，门禁 `E-NON-ORTHOGONAL-EDGE` 会直接拦截**） | `[[1280,180],[1380,180],[1380,680]]` |
 | `label` | 边标签文字（自动在候选槽位中避开节点、边框、其他线与标签） | `"HTTPS"` |
 | `labelPos` | 手动微调标签：支持数字比例 `0.15~0.85` 或对象 `{seg, t, dx, dy}` | `0.35` 或 `{"seg": 1, "t": 0.4, "dy": -8}` |
 
 ---
 
-## 1. 架构 / 部署拓扑图（Tonal 分区在 Google 自动显色、Apple 自动纯中性）
+## 1. 架构 / 部署拓扑图（节选片段，完整骨架见第 5 节；Tonal 分区在 Google 自动显色、Apple 自动纯中性）
 
 ```html
 <div class="header">
@@ -66,15 +66,44 @@
 
 ---
 
-## 2. 流程图 + 判断菱形（自动 4 顶点锚点）
+## 2. 流程图 + 判断菱形（完整可运行布局与连线）
 
 ```html
-<div class="diamond-wrap" id="dec_sast">
-  <svg class="diamond-svg" viewBox="0 0 260 76" preserveAspectRatio="none">
-    <polygon points="130,2 258,38 130,74 2,38" fill="var(--decision-bg)" stroke="var(--decision-border)" stroke-width="1.4"/>
-  </svg>
-  <div class="diamond-text">静态扫描（SAST）通过？</div>
+<div style="display:grid; grid-template-columns: 240px 260px 240px; gap: 56px 72px; align-items:center; justify-content:center;">
+  <div class="card" id="f_pr">
+    <div class="badge neutral"><!-- icons.py --brand github --></div>
+    <div class="card-body"><div class="card-title">收到 GitHub PR</div><div class="card-sub">触发自动化审查</div></div>
+  </div>
+  <div class="diamond-wrap" id="dec_sast">
+    <svg class="diamond-svg" viewBox="0 0 260 76" preserveAspectRatio="none">
+      <polygon points="130,2 258,38 130,74 2,38" fill="var(--decision-bg)" stroke="var(--decision-border)" stroke-width="1.4"/>
+    </svg>
+    <div class="diamond-text">静态扫描（SAST）通过？</div>
+  </div>
+  <div class="card" id="f_ai">
+    <div class="badge purple"><!-- icons.py ai --></div>
+    <div class="card-body"><div class="card-title">AI 代码审查</div><div class="card-sub">缺陷检测与评分</div></div>
+  </div>
+  <div></div>
+  <div class="card highlight-red" id="f_block">
+    <div class="badge red"><!-- icons.py shield --></div>
+    <div class="card-body"><div class="card-title">阻断合并</div><div class="card-sub">高危漏洞需先修复</div></div>
+  </div>
+  <div class="card highlight-green" id="f_merge">
+    <div class="badge green"><!-- icons.py rocket --></div>
+    <div class="card-body"><div class="card-title">自动合并预发</div><div class="card-sub">触发 CI 部署</div></div>
+  </div>
 </div>
+```
+
+流程图连线 JSON：
+```json
+[
+  {"from": "f_pr", "to": "dec_sast", "type": "accent"},
+  {"from": "dec_sast", "to": "f_ai", "label": "是", "type": "accent"},
+  {"from": "dec_sast", "to": "f_block", "label": "否 · 高危漏洞", "type": "error", "exit": "bottom", "entry": "top"},
+  {"from": "f_ai", "to": "f_merge", "label": "评分 ≥ 80", "type": "accent", "exit": "bottom", "entry": "top"}
+]
 ```
 
 ---
@@ -139,7 +168,7 @@
 
 ---
 
-## 4. 动态 N 周甘特图（支持 `--gantt-cols`、跨周 `span K`、按工期比例 `--w` / `--offset`）
+## 4. 动态 N 周甘特图（通过 CSS 变量 `--gantt-cols` 适配任意周数，支持跨周 `span K`、工期比例 `--w` / `--offset`）
 
 ```html
 <div class="gantt">
@@ -170,14 +199,14 @@
       <div class="gantt-cell"><div class="gantt-bar red">5d · 压测过关</div></div>
       <div class="gantt-cell"></div>
     </div>
-    <div class="gantt-row ms-row">
+    <div class="gantt-row odd">
       <div class="gantt-task"><span class="dot amber"></span>关键里程碑</div>
       <div class="gantt-cell"></div>
-      <div class="gantt-cell"><div class="ms"><span class="ms-diamond"></span><span class="ms-label">M1 底座</span></div></div>
+      <div class="gantt-cell"><div class="ms-cell"><span class="ms-diamond"></span><span class="ms-label">M1 底座</span><span class="ms-sub">W2 末</span></div></div>
       <div class="gantt-cell"></div>
-      <div class="gantt-cell"><div class="ms"><span class="ms-diamond"></span><span class="ms-label">M2 内测</span></div></div>
+      <div class="gantt-cell"><div class="ms-cell"><span class="ms-diamond"></span><span class="ms-label">M2 内测</span><span class="ms-sub">W4 末</span></div></div>
       <div class="gantt-cell"></div>
-      <div class="gantt-cell"><div class="ms"><span class="ms-diamond"></span><span class="ms-label">M3 发布</span></div></div>
+      <div class="gantt-cell"><div class="ms-cell"><span class="ms-diamond"></span><span class="ms-label">M3 发布</span><span class="ms-sub">W6 末</span></div></div>
     </div>
   </div>
 </div>

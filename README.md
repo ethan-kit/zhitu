@@ -1,7 +1,7 @@
 # zhitu (`/zhitu`)
 
 > **面向 AI Agent 的出版级技术制图 Skill**  
-> 内置 **Apple HIG（默认）** 与 **Google Material 3** 双设计系统、走廊感知自动正交 SVG 路由器，以及 **Chrome 像素级实时几何双门禁**——零交叉、零重叠、一键导出 2x 浅/深色高清 PNG。
+> 内置 **Apple HIG（默认）** 与 **Google Material 3** 双设计系统、走廊感知自动正交 SVG 路由器，以及 **Chrome 像素级实时几何双门禁**——默认强制零交叉（支持 `--allow-crossings` 显式放行）、防箭错向、一键导出 2x 浅/深色高清 PNG。
 
 ---
 
@@ -10,10 +10,10 @@
 将下面这段话直接复制发送给任意支持 Skill 的 AI Agent（WorkBuddy、Codex、Cursor、Antigravity、豆包等），AI 会自动完成安装：
 
 ```text
-请帮我安装 https://github.com/ethan-kit/zhitu 中的 zhitu Skill（核心目录为 skills/zhitu/），
+请帮我安装 https://github.com/ethan-kit/zhitu 中的 zhitu Skill（核心目录为 skills/zhitu/，默认安装 main 最新版，也可指定 tag v1.0.2），
 安装到当前环境的全局 skills 目录，并检查本机是否已安装 Python 3 与 Chrome / Edge 浏览器
 （zhitu 直接使用本机浏览器无头导出 2x 高清 PNG，无需安装额外软件或 pip/npm 包）。
-安装完成后告诉我如何通过 /zhitu 调用。
+安装完成后运行 python3 scripts/icons.py --list 验证可用，并告诉我如何通过 /zhitu 调用。
 ```
 
 **安装与调用示意**：
@@ -22,7 +22,7 @@
 | :---: | :---: |
 | ![Step 1 · 复制安装提示词发给 AI](./docs/showcase/install-step1.png) | ![Step 2 · 输入 /zhitu 调用](./docs/showcase/install-step2.png) |
 
-> **联网与缓存说明**：日常出图与 28 个内置语义图标完全离线可用；仅当节点需要拉取品牌图标（`icons.py --brand`）时，首次会从开源图标源（`lobe-icons` / `simple-icons` / `Iconify` / `svgl.app`）联网拉取并自动缓存至本机 `skills/zhitu/icons/`，断网自动回退为离线语义图标。
+> **联网与缓存说明**：日常出图与 28 个内置语义图标完全离线可用；仅当节点需要拉取品牌图标（`icons.py --brand`）时，首次会从开源图标源（`lobe-icons` / `simple-icons` / `Iconify` / `svgl.app`）联网拉取并自动缓存至本 Skill 目录下的 `icons/`；断网时请改用 `python3 scripts/icons.py <语义图标名>` 的 28 个内置离线图标。
 
 ### 快速上手
 
@@ -40,7 +40,7 @@
 ## 效果展示（Apple HIG vs Google Material 3）
 
 > **复现说明**：以下 8 张 2x 高清图使用根目录 [`测试提示词.md`](./测试提示词.md) 中的考题通过 `render.py --both` 一键生成，零手工修图（不同模型生成的排版细节可能略有差异）。  
-> **示例生成环境**：Agent **豆包 v2.42.14** · 模型 **DeepSeek V4.1 Flash 1214**
+> **示例生成环境**：Agent **豆包 v2.42.14** · 模型 **DeepSeek V4.1 Flash 1214**（基于 `v1.0.0` 生成；`v1.0.2` 已通过同考题全量回归验证，产出一致）
 
 ### 1. 系统架构拓扑图
 
@@ -76,12 +76,12 @@
    - 节点由浏览器原生 CSS Grid / Flexbox 排版，支持任意周数动态甘特图与按工期比例缩放的 `--w` / `--offset` 任务条；
    - 同口多线自动按 `1/(n+1)` 均匀散开进出端口 + 横竖双向错道；支持 `midX / midY / laneSpacing / labelPos / points` 精细控线；标签自动在候选槽位避让节点、边框与其他连线。
 4. **双层像素级强制质检门禁（`audit.py` + `render.py`）**：
-   - 静态门禁（15 项检查）+ 浏览器真实 DOM 运行时像素门禁（14 项检查），自动拦截：`E-MISSING-RUNTIME-AUDIT`（防止绕过模板假 PASS）、`E-BROKEN-IMG`、`E-CANVAS-CLIP`、`E-NODE-OVERLAP`、`E-STACKED-EDGES`、`E-NON-ORTHOGONAL-EDGE`（斜线拦截）、`E-EDGE-THROUGH-CARD`、`E-LABEL-ON-BORDER`、`E-LABEL-ON-CARD`、`E-LABEL-OVERLAP`、`E-EDGE-THROUGH-LABEL`、`E-EDGE-THROUGH-TEXT`、`E-TEXT-OVERFLOW` 及连线交叉 `W-EDGE-CROSS`，报错附带精确像素坐标与修复指引，不过关直接拒绝出图。
+   - 静态门禁（14 项 ERROR + 3 项 WARN）+ 浏览器真实 DOM 运行时像素门禁（18 项检查），自动拦截：`E-MISSING-RUNTIME-AUDIT`（防止绕过或伪造模板审计）、`E-EDGE-NOT-RENDERED`、`E-SELF-LOOP`、`E-ARROW-DIRECTION`（箭头法线进边校验）、`E-ARROW-DETACHED`（防箭头悬空）、`E-BROKEN-IMG`、`E-CANVAS-CLIP`、`E-NODE-OVERLAP`、`E-STACKED-EDGES`、`E-NON-ORTHOGONAL-EDGE`、`E-EDGE-THROUGH-CARD`、`E-LABEL-ON-BORDER`、`E-LABEL-ON-CARD`、`E-LABEL-OVERLAP`、`E-EDGE-THROUGH-LABEL`、`E-EDGE-THROUGH-TEXT`、`E-TEXT-OVERFLOW` 及连线交叉 `W-EDGE-CROSS`，报错附带精确像素坐标与修复指引，不过关直接拒绝出图。
 5. **开源品牌图标 + 离线语义图标系统（`icons.py`）**：
-   - 内置 **65+ 常见技术品牌**（AI 模型、主流云厂商、数据库/中间件、飞书/钉钉/Slack 等开源图标库条目），支持 `--search <query>` 在线检索（`svgl.app` + `Iconify`），首次拉取自动缓存至本机 `skills/zhitu/icons/`；
+   - 内置 **60+ 常见技术品牌（67 个名称/别名）**，支持 `--search <query>` 在线检索（`svgl.app` + `Iconify`），首次拉取自动缓存至本 Skill 目录下的 `icons/`；
    - 深色模式下彩色图标自动垫柔亮底板防吃色，单色标自动 `currentColor` 亮暗反色；
-   - 内置 **28 个 MIT 几何语义图标**离线兜底。
-6. **灵活交付格式**：默认输出通用 2x 浅/深色 PNG，按需支持 `--pdf`（矢量 PDF）与 `--html`（交互式缩放与亮暗切换预览页）。
+   - 内置 **28 个 MIT 几何语义图标**离线可用。
+6. **灵活交付格式**：默认输出通用 2x 浅/深色 PNG，按需支持 `--pdf`（精确画布尺寸 1 页矢量 PDF）与 `--html`（交互式缩放与亮暗切换预览页）。
 
 ---
 
@@ -93,7 +93,8 @@ zhitu/
 ├── README.md
 ├── CHANGELOG.md
 ├── 测试提示词.md                 # 进阶提示词示例（架构图 / 甘特图 / 流程图 / 状态机）
-├── docs/showcase/               # Apple HIG vs Google Material 3 效果对比图
+├── docs/showcase/               # Apple HIG vs Google Material 3 效果对比图与安装示意
+├── tests/test_zhitu.py          # 静态 / 运行时 / 箭头门禁 / PDF / 考题全量回归测试
 └── skills/zhitu/
     ├── SKILL.md                 # 核心规范、双门禁工作流与设计纪律
     ├── assets/
@@ -101,9 +102,9 @@ zhitu/
     ├── references/
     │   └── examples.md          # 路由参数速查 + 拓扑图 / 流程图 / 状态机 / 动态甘特图范本
     └── scripts/
-        ├── icons.py             # 本地自动缓存 + 65+ 品牌图标源 + 在线检索 + 28 个 MIT 语义图标
-        ├── audit.py             # 静态规范质检门禁（15 项检查）
-        └── render.py            # Chrome/Edge 运行时像素门禁（14 项）+ --both 双风格导出 + 2x 浅深 PNG
+        ├── icons.py             # 本地自动缓存 + 60+ 品牌图标源 + 在线检索 + 28 个 MIT 语义图标
+        ├── audit.py             # 静态规范质检门禁（14 ERROR + 3 WARN）
+        └── render.py            # Chrome/Edge 运行时像素门禁（18 项）+ --both / --pdf / --html 导出
 ```
 
 ---

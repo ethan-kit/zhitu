@@ -15,13 +15,13 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
 ```text
 1. 理解需求 & 锁定风格（data-style="apple" 或 "google"，双风格对比用 render.py --both）
         ↓
-2. 准备图标（严禁偷懒跳过官方 Logo！）：
+2. 准备图标（已知技术品牌优先调 icons.py --brand）：
    - 节点名包含具体技术品牌（GitHub / Slack / Feishu / DingTalk / Nginx / Kubernetes / Docker /
      AWS / GCP / Azure / Aliyun / Qwen / DeepSeek / OpenAI / Gemini / Milvus / Kafka / Redis /
-     PostgreSQL 等）时，必须先执行：
+     PostgreSQL 等）时，先执行：
        python3 scripts/icons.py --brand <name>
      （本地缓存优先 → 内置 60+ 开源品牌图标源 → 自动在线检索 svgl.app / Iconify，首次拉取自动缓存到
-      skills/zhitu/icons/ 供离线复用；单色自动 currentColor 亮暗反色；彩色 Base64 内嵌且深色模式自动垫亮底）
+      本 Skill 目录下的 icons/ 供离线复用；单色自动 currentColor 亮暗反色；彩色 Base64 内嵌且深色模式自动垫亮底）
    - 未列出的品牌可先检索：python3 scripts/icons.py --search <keyword>
    - 内部业务模块或断网环境，执行 python3 scripts/icons.py <name> 获取 28 个 MIT 内联 SVG
         ↓
@@ -40,7 +40,8 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
    b) 像素级运行时几何门禁 + 2x 导出（默认把连线交叉 W-EDGE-CROSS 也视为 ERROR 拦截）：
       单风格：python3 scripts/render.py <file.html> --out-dir diagram-previews/<style> --name <name>
       双风格：python3 scripts/render.py <file.html> --both --out-dir diagram-previews --name <name>
-      （硬检 14 项：E-MISSING-RUNTIME-AUDIT / E-BROKEN-IMG / E-CANVAS-CLIP / E-NODE-OVERLAP /
+      （硬检 18 项：E-MISSING-RUNTIME-AUDIT / E-EDGE-NOT-RENDERED / E-SELF-LOOP /
+       E-ARROW-DIRECTION / E-ARROW-DETACHED / E-BROKEN-IMG / E-CANVAS-CLIP / E-NODE-OVERLAP /
        E-STACKED-EDGES / E-NON-ORTHOGONAL-EDGE / E-EDGE-THROUGH-CARD / E-LABEL-ON-BORDER /
        E-LABEL-ON-CARD / E-LABEL-OVERLAP / E-EDGE-THROUGH-LABEL / E-EDGE-THROUGH-TEXT /
        E-TEXT-OVERFLOW / W-EDGE-CROSS，报错附带精确像素坐标与差值，任意 ERROR 直接拒绝出图！）
@@ -59,12 +60,12 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
 
 ---
 
-## 二、核心设计纪律（Apple HIG vs Google Cloud / M3）
+## 二、核心设计纪律（Apple HIG vs Google Material 3）
 
 1. **双主题真正区分（严禁画成同一种风格）**
    - **Apple HIG（`data-style="apple"`）**：浅 `#F5F5F7` / 纯黑 `#000000`；纯净中性灰阶容器与中性甘特阶段行；大号同心圆角（`26 / 18 / 14 / 9`）+ Squircle 徽章；`12px` 顺滑折线 + 胶囊圆头边标签与甘特条；禁用硬竖色条。
-   - **Google Cloud / M3（`data-style="google"`）**：浅 `#F8F9FA` / 炭灰 `#131314` + 顶部 4 色细条；**使用 `.group.tonal-blue / .tonal-green / .tonal-purple / .tonal-neutral` 语义浅色分区**衬托纯白/深炭灰利落 `8px` 卡片；圆形徽章；`4px` 利落折线 + 方圆角标签 + 方正小圆角网格甘特条与 Tonal 阶段标题行。
-2. **纯净中性卡片（禁糖果色）**：普通节点一律用 `.card`（纯白/深灰底 + 清晰边界 + 左侧 `.badge` 图标 + 主副两行文字）；全图最多 ≤ 2 个关键节点允许使用 `.highlight-red` / `.highlight-green`。多模型/多品牌卡片可在副标下方放 `.brand-strip` + `.brand-chip`（`.brand-chip` 建议只放官方 Logo 图标或极短文字）。
+   - **Google Material 3（`data-style="google"`）**：浅 `#F8F9FA` / 炭灰 `#131314` + 顶部 4 色细条；**使用 `.group.tonal-blue / .tonal-green / .tonal-purple / .tonal-neutral` 语义浅色分区**衬托纯白/深炭灰利落 `8px` 卡片；圆形徽章；`4px` 利落折线 + 方圆角标签 + 方正小圆角网格甘特条与 Tonal 阶段标题行。
+2. **纯净中性卡片（禁糖果色）**：普通节点一律用 `.card`（纯白/深灰底 + 清晰边界 + 左侧 `.badge` 图标 + 主副两行文字）；全图最多 ≤ 2 个关键节点允许使用 `.highlight-red` / `.highlight-green`。多模型/多品牌卡片可在副标下方放 `.brand-strip` + `.brand-chip`（`.brand-chip` 建议只放品牌图标或极短文字）。
 3. **克制线条配色**：`#zhitu-edges` 的 `type` 仅限 3 档：`default`（中性灰，占 80%）、`accent`（主题蓝主链路）、`error`（红线告警/阻断），辅以 `dashed: true` 区分回调/退回。
 4. **强制图例、防过度复杂与防死循环纪律（大小模型通用）**：
    - 多类连线必须配 `.legend`；`.group-meta` 避开垂直连线经过的区域；
@@ -77,10 +78,13 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
 
 ---
 
-## 三、常用命令（以下路径均相对于本 Skill 根目录）
+## 三、常用命令（先 `cd` 到本 Skill 根目录后执行）
 
 ```bash
-# 1. 获取官方品牌 Logo（支持自动在线检索与本地缓存）或 28 个 MIT 语义图标
+# 0. 进入本 Skill 根目录（例如 ~/.workbuddy/skills/zhitu 或 ~/.dsh/skills/zhitu）
+cd "<本 Skill 根目录>"
+
+# 1. 获取开源品牌图标（支持在线检索与本地缓存）或 28 个 MIT 语义图标
 python3 scripts/icons.py --list
 python3 scripts/icons.py --search feishu
 python3 scripts/icons.py --brand qwen
