@@ -13,6 +13,12 @@
 请帮我安装 https://github.com/ethan-kit/zhitu 中的 zhitu Skill（核心目录为 skills/zhitu/），安装到当前环境的全局 skills 目录，并检查本机是否已安装 Python 3 与 Chrome / Edge 浏览器（zhitu 直接使用本机浏览器无头导出 2x 高清 PNG，无需安装额外软件或 pip/npm 包）。安装完成后告诉我如何通过 /zhitu 调用。
 ```
 
+**安装与调用示意**：
+
+| Step 1 · 复制发送给 AI 自动安装 | Step 2 · 安装完成后输入 `/zhitu` 调用 |
+| :---: | :---: |
+| ![Step 1 · 复制安装提示词发给 AI](./docs/showcase/install-step1.png) | ![Step 2 · 输入 /zhitu 调用](./docs/showcase/install-step2.png) |
+
 ### 快速上手
 
 安装完成后，在任意对话中输入 `/zhitu` 即可调用：
@@ -28,7 +34,8 @@
 
 ## 效果展示（Apple HIG vs Google Material 3）
 
-以下 8 张 2x 高清图由同一套业务提示词通过 `render.py --both` 一键生成，零手工修图：
+> **复现说明**：以下 8 张 2x 高清图使用根目录 [`测试提示词.md`](./测试提示词.md) 中的考题通过 `render.py --both` 一键生成，零手工修图（不同模型生成的排版细节可能略有差异）。  
+> **示例生成环境**：Agent **豆包 v2.42.14** · 模型 **DeepSeek V4.1 Flash 1214**
 
 ### 1. 系统架构拓扑图
 

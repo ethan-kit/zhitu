@@ -31,8 +31,9 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
      （Google 模式自动呈现官方 Tonal 浅色语义分区；Apple 模式自动保持纯净中性灰阶！）
    - 连线只写 #zhitu-edges JSON：
      * 同口多线自动按 1/(n+1) 散开端口，无需手算 entryOffset/exitOffset
-     * 支持自定义 midX / midY / laneSpacing / labelPos / points:[[x,y],...]
-     * 路由器自动候选槽位避让标签、自动对齐 start-dot、自动计算精确画布高度
+     * 跨层告警/回环优先使用 route:"bottom-loop"（配合 exit:"right", entry:"left" 或 "bottom"），避免手写非正交 points
+     * 支持自定义 midX / midY / laneSpacing / labelPos / 严格正交 points:[[x,y],...]
+     * 路由器自动候选槽位避让标签、自动对齐 start-dot、近对齐自动拉直、自动计算精确画布高度
         ↓
 4. 【强制双审核门禁】
    a) 静态门禁：python3 scripts/audit.py <file.html>（必须 0 error）
