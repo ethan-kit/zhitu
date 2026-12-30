@@ -10,7 +10,10 @@
 将下面这段话直接复制发送给任意支持 Skill 的 AI Agent（WorkBuddy、Codex、Cursor、Antigravity、豆包等），AI 会自动完成安装：
 
 ```text
-请帮我安装 https://github.com/ethan-kit/zhitu 中的 zhitu Skill（核心目录为 skills/zhitu/），安装到当前环境的全局 skills 目录，并检查本机是否已安装 Python 3 与 Chrome / Edge 浏览器（zhitu 直接使用本机浏览器无头导出 2x 高清 PNG，无需安装额外软件或 pip/npm 包）。安装完成后告诉我如何通过 /zhitu 调用。
+请帮我安装 https://github.com/ethan-kit/zhitu 中的 zhitu Skill（核心目录为 skills/zhitu/），
+安装到当前环境的全局 skills 目录，并检查本机是否已安装 Python 3 与 Chrome / Edge 浏览器
+（zhitu 直接使用本机浏览器无头导出 2x 高清 PNG，无需安装额外软件或 pip/npm 包）。
+安装完成后告诉我如何通过 /zhitu 调用。
 ```
 
 **安装与调用示意**：

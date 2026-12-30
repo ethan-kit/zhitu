@@ -66,7 +66,11 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
    - **Google Cloud / M3（`data-style="google"`）**：浅 `#F8F9FA` / 炭灰 `#131314` + 顶部 4 色细条；**使用 `.group.tonal-blue / .tonal-green / .tonal-purple / .tonal-neutral` 语义浅色分区**衬托纯白/深炭灰利落 `8px` 卡片；圆形徽章；`4px` 利落折线 + 方圆角标签 + 方正小圆角网格甘特条与 Tonal 阶段标题行。
 2. **纯净中性卡片（禁糖果色）**：普通节点一律用 `.card`（纯白/深灰底 + 清晰边界 + 左侧 `.badge` 图标 + 主副两行文字）；全图最多 ≤ 2 个关键节点允许使用 `.highlight-red` / `.highlight-green`。多模型/多品牌卡片可在副标下方放 `.brand-strip` + `.brand-chip`（`.brand-chip` 建议只放官方 Logo 图标或极短文字）。
 3. **克制线条配色**：`#zhitu-edges` 的 `type` 仅限 3 档：`default`（中性灰，占 80%）、`accent`（主题蓝主链路）、`error`（红线告警/阻断），辅以 `dashed: true` 区分回调/退回。
-4. **强制图例与 0 交叉排布**：多类连线必须配 `.legend`；底层存储列顺序主动与上层服务垂直对齐实现 0 交叉；`.group-meta` 避开垂直连线经过的区域。
+4. **强制图例、防过度复杂与防死循环纪律（大小模型通用）**：
+   - 多类连线必须配 `.legend`；`.group-meta` 避开垂直连线经过的区域；
+   - **架构图默认推荐「左 1 列接入 + 右 3 层堆叠」（总计 ≤ 4 组、≤ 14 张卡）**，连线优先只连相邻层，底层存储列顺序主动与上层服务 1 对 1 垂直对齐实现 0 交叉；
+   - **`W-DISCONNECTED-CARD` 仅为提醒而非报错**：可观测/监控/日志等横切能力禁止给每张卡拉满跨层蛛网线（可用 1 条 `route:"right-loop"` 聚合接入或独立成栏）；
+   - **严禁手算像素 `points` 陷入死循环**：跨层绕行一律用 `route:"bottom-loop"` / `"right-loop"` / `"top-loop"`（自动绕整图最外沿并多线错道）；若重排列序、精简次要虚线后经 2~3 轮仍存在 1~2 处确实不可避免的非平面交叉，允许在向用户说明后加 `--allow-crossings` 放行。
 5. **连线只连具体节点**：`from` / `to` 必须指向具体 `.card` / `.diamond-wrap` / `.start-dot` 的 `id`，严禁指到 `.group` 容器。
 6. **甘特图动态周数与比例条**：在 `.gantt-grid` 设置 `style="--gantt-cols: N;"`（支持任意周数，跨多周用 `grid-column: span K`）；支持在 `.gantt-bar` 上用 `style="--w: 80%; --offset: 10%;"` 按工期比例缩放宽度与起始偏移；阶段行带工期合计，底部配独立里程碑行。
 7. **严禁内部术语泄露**：标题、副标题、页脚只写业务内容，禁止出现 `apple 主题`、`google 主题`、`斑马纹`、`降级`、`zhitu`、`渲染引擎` 等内部字眼。

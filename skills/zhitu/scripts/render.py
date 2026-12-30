@@ -243,6 +243,20 @@ def render_one_style(
             for i in rt_issues:
                 print(f"  [{i['severity']}] [{i['code']}] {i['message']}")
             if errs:
+                codes = {i.get("code") for i in errs}
+                if "E-EDGE-THROUGH-CARD" in codes or "E-NON-ORTHOGONAL-EDGE" in codes:
+                    print(
+                        "Hint: For cross-layer edges, use route:'right-loop' or 'bottom-loop' "
+                        "(do NOT hand-write diagonal points or probe pixel coords).",
+                        file=sys.stderr,
+                    )
+                if "W-EDGE-CROSS" in codes:
+                    print(
+                        "Hint: Swap column order of aligned layers, route cross-layer edges via "
+                        "'right-loop'/'bottom-loop', drop non-essential dashed lines, or pass "
+                        "--allow-crossings if the graph is genuinely non-planar.",
+                        file=sys.stderr,
+                    )
                 print(
                     "Aborting export due to runtime geometry errors. Fix HTML/edges and retry.",
                     file=sys.stderr,

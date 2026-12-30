@@ -710,6 +710,8 @@
   const yBuckets = new Map();
   let bottomLoopCount = 0;
   let topLoopCount = 0;
+  let rightLoopCount = 0;
+  let leftLoopCount = 0;
 
   for (const item of prepared) {
     const { e, a, b, exit, entry } = item;
@@ -722,6 +724,8 @@
     if (e.points && Array.isArray(e.points)) continue;
     if (e.route === 'bottom-loop') { item._loopIdx = bottomLoopCount++; continue; }
     if (e.route === 'top-loop') { item._loopIdx = topLoopCount++; continue; }
+    if (e.route === 'right-loop') { item._loopIdx = rightLoopCount++; continue; }
+    if (e.route === 'left-loop') { item._loopIdx = leftLoopCount++; continue; }
 
     if (!e.route && (exit === 'right' || exit === 'left') && (entry === 'right' || entry === 'left') && Math.abs(item.p0[1] - item.p1[1]) > 2) {
       if (e.midX !== undefined) {
@@ -784,6 +788,10 @@
     groupBoxes.reduce((m, g) => Math.min(m, g.x), cr.width),
     nodeBoxes.reduce((m, n) => Math.min(m, n.x), cr.width)
   );
+  const rightmostContentX = Math.max(
+    groupBoxes.reduce((m, g) => Math.max(m, g.x + g.w), 0),
+    nodeBoxes.reduce((m, n) => Math.max(m, n.x + n.w), 0)
+  );
 
   // Pass 3: Build orthogonal polylines & render SVG paths
   for (const item of prepared) {
@@ -795,13 +803,13 @@
     } else if (e.route === 'bottom-loop') {
       const yMax = lowestContentY + Math.max(lane, 38) + (item._loopIdx || 0) * 26;
       if (exit === 'right') {
-        const rx = Math.min(Math.max(a.x + a.w, ga ? ga.x + ga.w : 0) + 18, cr.width - 14);
+        const rx = Math.min(Math.max(a.x + a.w, rightmostContentX) + 16 + (item._loopIdx || 0) * 12, cr.width - 12);
         pts.push([rx, p0[1]], [rx, yMax]);
       } else {
         pts.push([p0[0], yMax]);
       }
       if (entry === 'left') {
-        const lxLoop = Math.max(14, Math.min(b.x, leftmostContentX) - 22);
+        const lxLoop = Math.max(12, Math.min(b.x, leftmostContentX) - 18 - (item._loopIdx || 0) * 12);
         pts.push([lxLoop, yMax], [lxLoop, p1[1]]);
       } else {
         pts.push([p1[0], yMax]);
@@ -815,16 +823,18 @@
       const yMin = Math.max(14, topRef - Math.max(lane, 26) - (item._loopIdx || 0) * 24);
       pts.push([p0[0], yMin]);
       if (entry === 'right' || entry === 'left') {
-        const sx = entry === 'right' ? Math.min(b.x + b.w + 22, cr.width - 14) : Math.max(14, b.x - 22);
+        const sx = entry === 'right'
+          ? Math.min(Math.max(b.x + b.w, rightmostContentX) + 16 + (item._loopIdx || 0) * 12, cr.width - 12)
+          : Math.max(12, Math.min(b.x, leftmostContentX) - 18 - (item._loopIdx || 0) * 12);
         pts.push([sx, yMin], [sx, p1[1]]);
       } else {
         pts.push([p1[0], yMin]);
       }
     } else if (e.route === 'right-loop') {
-      const xMax = Math.min(Math.max(a.x + a.w, b.x + b.w) + lane, cr.width - 14);
+      const xMax = Math.min(Math.max(a.x + a.w, b.x + b.w, rightmostContentX) + 16 + (item._loopIdx || 0) * 12, cr.width - 12);
       pts.push([xMax, p0[1]], [xMax, p1[1]]);
     } else if (e.route === 'left-loop') {
-      const xMin = Math.max(14, Math.min(a.x, b.x) - lane);
+      const xMin = Math.max(12, Math.min(a.x, b.x, leftmostContentX) - 18 - (item._loopIdx || 0) * 12);
       pts.push([xMin, p0[1]], [xMin, p1[1]]);
     } else if ((exit === 'right' || exit === 'left') && (entry === 'right' || entry === 'left')) {
       if (Math.abs(p0[1] - p1[1]) <= 10 && !e.exitOffset && !e.entryOffset) {
