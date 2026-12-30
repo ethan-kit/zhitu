@@ -14,12 +14,12 @@
 | `exit` / `entry` | 指定进出边：`left` / `right` / `top` / `bottom`（可省略自动推断） | `"right"` / `"left"` |
 | `exitOffset` / `entryOffset` | 端口偏移比例 `0.15~0.85`（**省略时同口多线自动按 `1/(n+1)` 均匀散开！**） | `0.3` |
 | `midX` / `midY` | 手动指定中间折线坐标（尊重显式值，不再被覆盖） | `360` |
-| `laneSpacing` | 平行错道间距（默认 `18`px，可按通道宽度调小或调大） | `14` |
-| `route` | 特殊外圈路由：`top-loop`（顶部绕行，支持 `entry:"right"` 侧边进入） / `bottom-loop`（底部绕行，支持 `entry:"left"`） | `"bottom-loop"` |
-| `lane` | 绕行外边距（px，默认 `28`） | `42` |
-| `points` | 自定义严格正交路径点 `[[x1,y1], ...]`（**跨层告警优先用 `route:"bottom-loop"`，严禁斜线，门禁 `E-NON-ORTHOGONAL-EDGE` 会直接拦截**） | `[[1280,180],[1380,180],[1380,680]]` |
+| `laneSpacing` | 平行错道间距（垂直通道默认 `18`px、水平通道默认 `16`px） | `14` |
+| `route` | 外圈绕行：`top-loop` / `bottom-loop` / `right-loop` / `left-loop`（均按整图最外沿自动绕行并多线错道） | `"bottom-loop"` |
+| `lane` | 绕行外边距（px，默认 `36`） | `42` |
+| `points` | 自定义严格正交路径点 `[[x1,y1], ...]`（**跨层告警优先用 `route:"bottom-loop"` / `"right-loop"`，严禁斜线，门禁 `E-NON-ORTHOGONAL-EDGE` 会直接拦截**） | `[[1280,180],[1380,180],[1380,680]]` |
 | `label` | 边标签文字（自动在候选槽位中避开节点、边框、其他线与标签） | `"HTTPS"` |
-| `labelPos` | 手动微调标签：`{seg, t, dx, dy}`（如 `{"seg": 1, "t": 0.35, "dy": -12}`） | `{"t": 0.4}` |
+| `labelPos` | 手动微调标签：支持数字比例 `0.15~0.85` 或对象 `{seg, t, dx, dy}` | `0.35` 或 `{"seg": 1, "t": 0.4, "dy": -8}` |
 
 ---
 
@@ -169,6 +169,15 @@
       <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
       <div class="gantt-cell"><div class="gantt-bar red">5d · 压测过关</div></div>
       <div class="gantt-cell"></div>
+    </div>
+    <div class="gantt-row ms-row">
+      <div class="gantt-task"><span class="dot amber"></span>关键里程碑</div>
+      <div class="gantt-cell"></div>
+      <div class="gantt-cell"><div class="ms"><span class="ms-diamond"></span><span class="ms-label">M1 底座</span></div></div>
+      <div class="gantt-cell"></div>
+      <div class="gantt-cell"><div class="ms"><span class="ms-diamond"></span><span class="ms-label">M2 内测</span></div></div>
+      <div class="gantt-cell"></div>
+      <div class="gantt-cell"><div class="ms"><span class="ms-diamond"></span><span class="ms-label">M3 发布</span></div></div>
     </div>
   </div>
 </div>

@@ -3,10 +3,11 @@
 zhitu static quality audit gate (audit.py) — MIT License.
 
 Deterministic static checks on zhitu HTML diagrams. Paired with render.py's
-mandatory Chrome runtime pixel-level geometry audit (E-BROKEN-IMG, E-CANVAS-CLIP,
-E-NODE-OVERLAP, E-STACKED-EDGES, E-EDGE-THROUGH-CARD, E-LABEL-ON-BORDER,
-E-LABEL-ON-CARD, E-LABEL-OVERLAP, E-EDGE-THROUGH-LABEL, E-EDGE-THROUGH-TEXT,
-E-TEXT-OVERFLOW, W-EDGE-CROSS).
+mandatory Chrome runtime pixel-level geometry audit (E-MISSING-RUNTIME-AUDIT,
+E-BROKEN-IMG, E-CANVAS-CLIP, E-NODE-OVERLAP, E-STACKED-EDGES,
+E-NON-ORTHOGONAL-EDGE, E-EDGE-THROUGH-CARD, E-LABEL-ON-BORDER, E-LABEL-ON-CARD,
+E-LABEL-OVERLAP, E-EDGE-THROUGH-LABEL, E-EDGE-THROUGH-TEXT, E-TEXT-OVERFLOW,
+W-EDGE-CROSS).
 """
 from __future__ import annotations
 
@@ -150,7 +151,15 @@ def audit_html(path: pathlib.Path, strict: bool = False) -> list[Issue]:
     edges = []
     if p.edges_json.strip():
         try:
-            edges = json.loads(p.edges_json)
+            parsed = json.loads(p.edges_json)
+            if not isinstance(parsed, list):
+                issues.append(Issue("ERROR", "E-BAD-EDGES-JSON", "#zhitu-edges JSON must be a JSON array of edge objects."))
+            else:
+                for idx, item in enumerate(parsed):
+                    if not isinstance(item, dict):
+                        issues.append(Issue("ERROR", "E-BAD-EDGES-JSON", f"#zhitu-edges item #{idx} must be an object, got {type(item).__name__}."))
+                    else:
+                        edges.append(item)
         except json.JSONDecodeError as exc:
             issues.append(Issue("ERROR", "E-BAD-EDGES-JSON", f"#zhitu-edges JSON is invalid: {exc}"))
 

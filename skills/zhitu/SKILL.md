@@ -5,7 +5,7 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
 
 # zhitu — 出版级技术制图 Skill（`/zhitu`）
 
-默认主题：**`apple`**（除非用户指定 `google`；Apple HIG 与 Google Cloud / Material 3 必须呈现出各自标志性的官方视觉区分与同等高水准）。  
+默认主题：**`apple`**（除非用户指定 `google`；Apple HIG 与 Google Material 3 必须呈现出各自标志性的视觉区分与同等高水准）。  
 渲染引擎：**HTML/CSS + 走廊感知自动正交 SVG 路由器 + Chrome 像素级实时几何双门禁 → 本机 Chrome / Edge 导出 2x 浅/深色高清 PNG**（仅需 Python 3 与本机 Chrome / Edge，无需 `pip / npm`，macOS / Windows / Linux 开箱即用；默认只交付 2x 浅/深 PNG，按需支持 `--both`、`--pdf` 与 `--html`）。
 
 ---
@@ -20,7 +20,7 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
      AWS / GCP / Azure / Aliyun / Qwen / DeepSeek / OpenAI / Gemini / Milvus / Kafka / Redis /
      PostgreSQL 等）时，必须先执行：
        python3 scripts/icons.py --brand <name>
-     （本地缓存优先 → 内置 60+ 品牌源 → 自动在线检索 svgl.app / Iconify，首次拉取自动缓存到
+     （本地缓存优先 → 内置 60+ 开源品牌图标源 → 自动在线检索 svgl.app / Iconify，首次拉取自动缓存到
       skills/zhitu/icons/ 供离线复用；单色自动 currentColor 亮暗反色；彩色 Base64 内嵌且深色模式自动垫亮底）
    - 未列出的品牌可先检索：python3 scripts/icons.py --search <keyword>
    - 内部业务模块或断网环境，执行 python3 scripts/icons.py <name> 获取 28 个 MIT 内联 SVG
@@ -40,10 +40,10 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
    b) 像素级运行时几何门禁 + 2x 导出（默认把连线交叉 W-EDGE-CROSS 也视为 ERROR 拦截）：
       单风格：python3 scripts/render.py <file.html> --out-dir diagram-previews/<style> --name <name>
       双风格：python3 scripts/render.py <file.html> --both --out-dir diagram-previews --name <name>
-      （硬检：E-BROKEN-IMG / E-CANVAS-CLIP / E-NODE-OVERLAP / E-STACKED-EDGES /
-       E-EDGE-THROUGH-CARD / E-LABEL-ON-BORDER / E-LABEL-ON-CARD / E-LABEL-OVERLAP /
-       E-EDGE-THROUGH-LABEL / E-EDGE-THROUGH-TEXT / E-TEXT-OVERFLOW / W-EDGE-CROSS，
-       报错附带精确像素坐标与重叠差值，任意 ERROR 直接拒绝出图！）
+      （硬检 14 项：E-MISSING-RUNTIME-AUDIT / E-BROKEN-IMG / E-CANVAS-CLIP / E-NODE-OVERLAP /
+       E-STACKED-EDGES / E-NON-ORTHOGONAL-EDGE / E-EDGE-THROUGH-CARD / E-LABEL-ON-BORDER /
+       E-LABEL-ON-CARD / E-LABEL-OVERLAP / E-EDGE-THROUGH-LABEL / E-EDGE-THROUGH-TEXT /
+       E-TEXT-OVERFLOW / W-EDGE-CROSS，报错附带精确像素坐标与差值，任意 ERROR 直接拒绝出图！）
    c) 使用 read_file 亲自逐项视觉复核浅色 + 深色两张 2x PNG
         ↓
 5. 任意 1 项不通过 → 根据坐标提示定点修复 → 回到步骤 4 重审

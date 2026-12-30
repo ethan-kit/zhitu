@@ -98,21 +98,31 @@ def inspect_runtime(
         "--dump-dom",
         html_path.resolve().as_uri(),
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"Runtime audit timed out after 30s: {exc}")
     if res.returncode != 0:
         raise RuntimeError(f"Runtime audit dump-dom failed: {res.stderr.strip()}")
 
     real_w, real_h = w, h
     mm = re.search(r'<script[^>]*id="zhitu-runtime-meta"[^>]*>(.*?)</script>', res.stdout, re.S)
-    if mm:
-        meta = json.loads(mm.group(1))
-        real_w = int(meta.get("width", w))
-        real_h = int(meta.get("height", h))
-
-    issues: list[dict] = []
     ma = re.search(r'<script[^>]*id="zhitu-runtime-audit"[^>]*>(.*?)</script>', res.stdout, re.S)
-    if ma:
-        issues = json.loads(ma.group(1))
+    if not mm or not ma:
+        return (real_w, real_h), [{
+            "severity": "ERROR",
+            "code": "E-MISSING-RUNTIME-AUDIT",
+            "message": (
+                "HTML did not execute zhitu template runtime audit "
+                "(#zhitu-runtime-meta / #zhitu-runtime-audit missing). "
+                "Build diagrams from assets/template.html."
+            ),
+        }]
+
+    meta = json.loads(mm.group(1))
+    real_w = int(meta.get("width", w))
+    real_h = int(meta.get("height", h))
+    issues: list[dict] = json.loads(ma.group(1))
     for i in issues:
         if strict and i.get("severity") == "WARN":
             i["severity"] = "ERROR"
@@ -135,7 +145,10 @@ def screenshot_html(browser: str, html_path: pathlib.Path, out_png: pathlib.Path
         f"--screenshot={out_png}",
         html_path.resolve().as_uri(),
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"Browser render timed out after 30s: {exc}")
     if res.returncode != 0 or not out_png.exists() or out_png.stat().st_size == 0:
         raise RuntimeError(f"Browser render failed: {res.stderr.strip() or res.stdout.strip()}")
     print(f"OK [png {scale}x {w}x{h}] -> {out_png} ({out_png.stat().st_size} bytes)")
@@ -153,7 +166,10 @@ def export_pdf(browser: str, html_path: pathlib.Path, out_pdf: pathlib.Path) -> 
         f"--print-to-pdf={out_pdf}",
         html_path.resolve().as_uri(),
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"PDF export timed out after 30s: {exc}")
     if res.returncode != 0 or not out_pdf.exists() or out_pdf.stat().st_size == 0:
         raise RuntimeError(f"PDF export failed: {res.stderr.strip() or res.stdout.strip()}")
     print(f"OK [pdf] -> {out_pdf} ({out_pdf.stat().st_size} bytes)")

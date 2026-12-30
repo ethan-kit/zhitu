@@ -208,6 +208,7 @@
     --gantt-purple-bg: #E9D2FD; --gantt-purple-bd: #9334E6;
     --gantt-text: #202124;
     --gantt-bar-radius: 4px;
+    --gantt-phase-bg: #F1F3F4;
 
     --brand-plate-bg: transparent;
 
@@ -280,6 +281,7 @@
     --gantt-purple-bg: #36224F; --gantt-purple-bd: #C58AF9;
     --gantt-text: #E8EAED;
     --gantt-bar-radius: 4px;
+    --gantt-phase-bg: #202124;
 
     --brand-plate-bg: rgba(255, 255, 255, 0.90);
 
@@ -933,11 +935,19 @@
       segList.push({ i, len, a: pts[i], b: pts[i + 1] });
     }
     segList.sort((u, v) => v.len - u.len);
-    const ratios = e.labelPos !== undefined ? [e.labelPos] : [0.5, 0.35, 0.65, 0.25, 0.75];
-    for (const seg of segList) {
+    const lp = e.labelPos;
+    const isObjLp = lp && typeof lp === 'object';
+    const ratios = typeof lp === 'number' ? [lp]
+      : (isObjLp && typeof lp.t === 'number' ? [lp.t] : [0.5, 0.35, 0.65, 0.25, 0.75]);
+    const lpDx = (isObjLp && typeof lp.dx === 'number') ? lp.dx : 0;
+    const lpDy = (isObjLp && typeof lp.dy === 'number') ? lp.dy : 0;
+    const orderedSegs = (isObjLp && typeof lp.seg === 'number' && segList.find(s => s.i === lp.seg))
+      ? [segList.find(s => s.i === lp.seg), ...segList.filter(s => s.i !== lp.seg)]
+      : segList;
+    for (const seg of orderedSegs) {
       if (seg.len < 24) continue;
       for (const t of ratios) {
-        cands.push([seg.a[0] + (seg.b[0] - seg.a[0]) * t, seg.a[1] + (seg.b[1] - seg.a[1]) * t]);
+        cands.push([seg.a[0] + (seg.b[0] - seg.a[0]) * t + lpDx, seg.a[1] + (seg.b[1] - seg.a[1]) * t + lpDy]);
       }
     }
     if (!cands.length) cands.push([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]);

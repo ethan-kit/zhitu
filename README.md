@@ -1,7 +1,7 @@
 # zhitu (`/zhitu`)
 
 > **面向 AI Agent 的出版级技术制图 Skill**  
-> 内置 **Apple HIG（默认）** 与 **Google Cloud / Material Design 3** 双设计系统、走廊感知自动正交 SVG 路由器，以及 **Chrome 像素级实时几何双门禁**——零交叉、零重叠、一键导出 2x 浅/深色高清 PNG。
+> 内置 **Apple HIG（默认）** 与 **Google Material 3** 双设计系统、走廊感知自动正交 SVG 路由器，以及 **Chrome 像素级实时几何双门禁**——零交叉、零重叠、一键导出 2x 浅/深色高清 PNG。
 
 ---
 
@@ -21,6 +21,8 @@
 | Step 1 · 复制发送给 AI 自动安装 | Step 2 · 安装完成后输入 `/zhitu` 调用 |
 | :---: | :---: |
 | ![Step 1 · 复制安装提示词发给 AI](./docs/showcase/install-step1.png) | ![Step 2 · 输入 /zhitu 调用](./docs/showcase/install-step2.png) |
+
+> **联网与缓存说明**：日常出图与 28 个内置语义图标完全离线可用；仅当节点需要拉取品牌图标（`icons.py --brand`）时，首次会从开源图标源（`lobe-icons` / `simple-icons` / `Iconify` / `svgl.app`）联网拉取并自动缓存至本机 `skills/zhitu/icons/`，断网自动回退为离线语义图标。
 
 ### 快速上手
 
@@ -74,10 +76,10 @@
    - 节点由浏览器原生 CSS Grid / Flexbox 排版，支持任意周数动态甘特图与按工期比例缩放的 `--w` / `--offset` 任务条；
    - 同口多线自动按 `1/(n+1)` 均匀散开进出端口 + 横竖双向错道；支持 `midX / midY / laneSpacing / labelPos / points` 精细控线；标签自动在候选槽位避让节点、边框与其他连线。
 4. **双层像素级强制质检门禁（`audit.py` + `render.py`）**：
-   - 导出前通过无头浏览器真实 DOM 坐标自动拦截：`E-BROKEN-IMG`、`E-CANVAS-CLIP`、`E-NODE-OVERLAP`、`E-STACKED-EDGES`、`E-EDGE-THROUGH-CARD`、`E-LABEL-ON-BORDER`、`E-LABEL-ON-CARD`、`E-LABEL-OVERLAP`、`E-EDGE-THROUGH-LABEL`、`E-EDGE-THROUGH-TEXT`、`E-TEXT-OVERFLOW` 及连线交叉 `W-EDGE-CROSS`，报错附带精确像素坐标与差值，不过关直接拒绝出图。
-5. **官方品牌 Logo + 离线语义图标系统（`icons.py`）**：
-   - 内置 **60+ 常见技术品牌**（AI 模型、主流云厂商、数据库/中间件、飞书/钉钉/企微/Slack 等），支持 `--search <query>` 在线检索（`svgl.app` + `Iconify`），首次拉取自动缓存至本机 `skills/zhitu/icons/`；
-   - 深色模式下彩色官方 Logo 自动垫柔亮底板防吃色，单色标自动 `currentColor` 亮暗反色；
+   - 静态门禁（15 项检查）+ 浏览器真实 DOM 运行时像素门禁（14 项检查），自动拦截：`E-MISSING-RUNTIME-AUDIT`（防止绕过模板假 PASS）、`E-BROKEN-IMG`、`E-CANVAS-CLIP`、`E-NODE-OVERLAP`、`E-STACKED-EDGES`、`E-NON-ORTHOGONAL-EDGE`（斜线拦截）、`E-EDGE-THROUGH-CARD`、`E-LABEL-ON-BORDER`、`E-LABEL-ON-CARD`、`E-LABEL-OVERLAP`、`E-EDGE-THROUGH-LABEL`、`E-EDGE-THROUGH-TEXT`、`E-TEXT-OVERFLOW` 及连线交叉 `W-EDGE-CROSS`，报错附带精确像素坐标与修复指引，不过关直接拒绝出图。
+5. **开源品牌图标 + 离线语义图标系统（`icons.py`）**：
+   - 内置 **65+ 常见技术品牌**（AI 模型、主流云厂商、数据库/中间件、飞书/钉钉/Slack 等开源图标库条目），支持 `--search <query>` 在线检索（`svgl.app` + `Iconify`），首次拉取自动缓存至本机 `skills/zhitu/icons/`；
+   - 深色模式下彩色图标自动垫柔亮底板防吃色，单色标自动 `currentColor` 亮暗反色；
    - 内置 **28 个 MIT 几何语义图标**离线兜底。
 6. **灵活交付格式**：默认输出通用 2x 浅/深色 PNG，按需支持 `--pdf`（矢量 PDF）与 `--html`（交互式缩放与亮暗切换预览页）。
 
@@ -99,9 +101,9 @@ zhitu/
     ├── references/
     │   └── examples.md          # 路由参数速查 + 拓扑图 / 流程图 / 状态机 / 动态甘特图范本
     └── scripts/
-        ├── icons.py             # 本地自动缓存 + 60+ 品牌源 + 在线检索 + 28 个 MIT 语义图标
-        ├── audit.py             # 静态规范质检门禁（14 项检查）
-        └── render.py            # Chrome/Edge 运行时像素门禁 + --both 双风格导出 + 2x 浅深 PNG
+        ├── icons.py             # 本地自动缓存 + 65+ 品牌图标源 + 在线检索 + 28 个 MIT 语义图标
+        ├── audit.py             # 静态规范质检门禁（15 项检查）
+        └── render.py            # Chrome/Edge 运行时像素门禁（14 项）+ --both 双风格导出 + 2x 浅深 PNG
 ```
 
 ---

@@ -113,15 +113,13 @@ BRAND_MAP: dict[str, tuple[str, str, str | None]] = {
     "azure": ("iconify", "logos/microsoft-azure", None),
     "aliyun": ("simple", "alibabacloud", "#FF6A00"),
     "alibabacloud": ("simple", "alibabacloud", "#FF6A00"),
-    "tencent": ("simple", "tencentqq", "#00A4FF"),
     "huawei": ("simple", "huawei", "#CF0A2C"),
     "cloudflare": ("simple", "cloudflare", "#F38020"),
-    # Collaboration & SaaS
+    # Collaboration & SaaS (community icon packs: Iconify / IconPark / Remix Icon)
     "slack": ("iconify", "logos/slack-icon", None),
     "feishu": ("iconify", "icon-park/new-lark", None),
     "lark": ("iconify", "icon-park/new-lark", None),
     "dingtalk": ("iconify", "ri/dingding-fill", "#0089FF"),
-    "wecom": ("iconify", "ri/wechat-fill", "#07C160"),
     "wechat": ("simple", "wechat", "#07C160"),
     "notion": ("simple", "notion", "currentColor"),
     "figma": ("iconify", "logos/figma", None),
@@ -357,7 +355,10 @@ def main() -> int:
         return 0
 
     if args.brand:
-        print(fetch_brand_html(args.brand, color_override=args.color, use_cache=not args.no_cache))
+        try:
+            print(fetch_brand_html(args.brand, color_override=args.color, use_cache=not args.no_cache))
+        except Exception as exc:
+            sys.exit(f"Error: {exc}")
         return 0
 
     if not args.name or args.name not in SEMANTIC_ICONS:
