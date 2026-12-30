@@ -2,6 +2,10 @@
 
 # zhitu (`/zhitu`)
 
+[![CI](https://github.com/ethan-kit/zhitu/actions/workflows/test.yml/badge.svg)](https://github.com/ethan-kit/zhitu/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/ethan-kit/zhitu)](https://github.com/ethan-kit/zhitu/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 > **面向 AI Agent 的出版级技术制图 Skill**  
 > 内置 **Apple HIG（默认）** 与 **Google Material 3** 双设计系统、碰撞感知自动正交 SVG 路由器，以及 **Chrome 像素级实时几何双门禁**——默认强制零交叉（支持 `--allow-crossings` 显式放行）、防箭头错向、并发一键导出 2x 浅/深色高清 PNG。
 

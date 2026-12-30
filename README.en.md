@@ -4,6 +4,10 @@
 
 # zhitu (`/zhitu`)
 
+[![CI](https://github.com/ethan-kit/zhitu/actions/workflows/test.yml/badge.svg)](https://github.com/ethan-kit/zhitu/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/ethan-kit/zhitu)](https://github.com/ethan-kit/zhitu/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 > **Publication-grade technical diagramming Skill for AI Agents**  
 > Dual **Apple HIG (default)** & **Google Material 3** design systems, a collision-aware orthogonal SVG router, and a **two-stage Chrome pixel-level geometry audit gate** — zero third-party packages, concurrent 2x Retina Light & Dark PNG export.
 
