@@ -28,7 +28,7 @@ python3 scripts/render.py /tmp/arch.html --out-dir diagram-previews --name arch
 Paste this prompt into any Skill-capable AI Agent (WorkBuddy, Codex, Cursor, Antigravity, Doubao, etc.):
 
 ```text
-Please install the zhitu Skill from https://github.com/ethan-kit/zhitu (core directory: skills/zhitu/, default branch main or tag v1.1.1)
+Please install the zhitu Skill from https://github.com/ethan-kit/zhitu (core directory: skills/zhitu/, recommended tag v1.2.0 or default branch main)
 into my global skills directory, and verify that Python 3 and Chrome / Edge are available on this machine
 (zhitu exports 2x PNGs directly via headless browser with zero extra apps or pip/npm dependencies).
 After installing, run `python3 scripts/icons.py --list` to verify it works and tell me how to invoke it with /zhitu.
@@ -48,7 +48,7 @@ After installing, run `python3 scripts/icons.py --list` to verify it works and t
 ## Showcase (All 4 Diagram Types · Apple HIG vs Google Material 3)
 
 ### 1. System Architecture Topology
-> Generated with **Doubao v2.42.14 · DeepSeek V4.1 Flash 1214** (on `v1.0.0`; regression-verified 0 error / 0 warning on `v1.1.1`)
+> Generated with **Doubao** on **`v1.2.0`** (`build.py` workflow, static `audit.py` 0 error / 0 warning)
 
 | Apple HIG (Light) | Google Material 3 (Light) |
 | :---: | :---: |
@@ -64,7 +64,7 @@ After installing, run `python3 scripts/icons.py --list` to verify it works and t
 </details>
 
 ### 2. Engineering Gantt Chart (Dynamic Columns & Proportional Bars)
-> Generated with **Doubao v2.42.14 · DeepSeek V4.1 Flash 1214** (on `v1.0.0`; regression-verified 0 error / 0 warning on `v1.1.1`)
+> Generated with **Doubao** on **`v1.2.0`** (`build.py` workflow, static `audit.py` 0 error / 0 warning)
 
 | Apple HIG (Light) | Google Material 3 (Light) |
 | :---: | :---: |
@@ -80,7 +80,7 @@ After installing, run `python3 scripts/icons.py --list` to verify it works and t
 </details>
 
 ### 3. 3-Diamond Flowchart (Google Material 3)
-> Generated with **Doubao v2.42.14 · DeepSeek V4.1 Flash 1214** (on `v1.0.2`)
+> Generated with **Doubao** on **`v1.2.0`** (`build.py` workflow, static `audit.py` 0 error / 0 warning)
 
 ![Google Light PR Flow](./docs/showcase/google/03-pr-review-flow-light.png)
 
@@ -92,7 +92,7 @@ After installing, run `python3 scripts/icons.py --list` to verify it works and t
 </details>
 
 ### 4. 7-State Lifecycle State Machine (Apple HIG)
-> Generated with **Doubao v2.42.14 · DeepSeek V4.1 Flash 1214** (on `v1.0.2`)
+> Generated with **Doubao** on **`v1.2.0`** (`build.py` workflow, static `audit.py` 0 error / 0 warning)
 
 ![Apple Light State Machine](./docs/showcase/apple/04-release-state-light.png)
 

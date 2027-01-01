@@ -1,15 +1,16 @@
 # Changelog
 
-## Unreleased
+## v1.2.0 (2027-01-01)
 
 - 运行时脚本拆分为 `assets/js/geometry.js`、`router.js`、`audit.js`，由 `build.py` 内联。**`template.html` 不能再单独复制使用。**
-- 新增 `build.py --spec` 结构化输入与示例，`render.py --json` 结构化质检结果。
-- CI 扩展到 Ubuntu / Windows / macOS；新增几何单元测试与难例测试。
-- 锁定 lobe-icons 版本；新增 `SECURITY.md`、`CONTRIBUTING.md`、issue 模板。
+- 新增 `build.py --spec` 结构化输入与示例（`spec.py` 对非法 `highlight` 值严格抛错），`render.py --json` 结构化质检结果。
+- CI 扩展到 Ubuntu / Windows / macOS（补齐 `setup-node` 与 Ubuntu Chromium 安装兜底）；新增几何单元测试与难例测试。
+- 锁定 lobe-icons 版本（`1.107.0`）；新增 `SECURITY.md`、`CONTRIBUTING.md`、issue 模板，并开启仓库私密漏洞报告。
 - 新增 `build.py`：由 `body.html` 与 `edges.json` 拼装页面，不再需要手工复制模板。
-- `icons.py`：按白名单清洗 SVG；只移除根节点的宽高；缓存未染色的原图（旧缓存会重新下载）；新增 `ZHITU_OFFLINE=1`。
+- `icons.py`：按白名单清洗 SVG；只移除根节点的宽高；缓存未染色的原图（旧缓存会重新下载）；新增 `ZHITU_OFFLINE=1`（同时拦截 `--brand` / `--brands` / `--search`）。
 - `render.py`：默认保留 Chrome 沙箱，仅 root 或 `ZHITU_NO_SANDBOX=1` 时关闭。
 - 测试：新增离线的图标安全测试；跳过浏览器测试时不再显示全部通过。
+- 文档与展示：刷新全 4 大图型共 12 张 2x 示例图（基于 `v1.2.0` `build.py` 流程生成）；修复 README 安装示意表格为 50%/50% 等宽对齐。
 
 ## v1.1.1 (2026-12-30)
 

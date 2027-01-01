@@ -30,7 +30,7 @@ Windows 请把 `/tmp/arch.html` 换成任意本地路径。
 将下面这段话直接复制发送给任意支持 Skill 的 AI Agent（WorkBuddy、Codex、Cursor、Antigravity、豆包等），AI 会自动完成安装：
 
 ```text
-请帮我安装 https://github.com/ethan-kit/zhitu 中的 zhitu Skill（核心目录为 skills/zhitu/，默认安装 main 最新版，也可指定 tag v1.1.1），
+请帮我安装 https://github.com/ethan-kit/zhitu 中的 zhitu Skill（核心目录为 skills/zhitu/，推荐指定 tag v1.2.0，也可安装 main 最新版），
 安装到当前环境的全局 skills 目录，并检查本机是否已安装 Python 3 与 Chrome / Edge 浏览器
 （zhitu 直接使用本机浏览器无头导出 2x 高清 PNG，无需安装额外软件或 pip/npm 包）。
 安装完成后运行 python3 scripts/icons.py --list 验证可用，并告诉我如何通过 /zhitu 调用。
@@ -38,9 +38,16 @@ Windows 请把 `/tmp/arch.html` 换成任意本地路径。
 
 **安装与调用示意**（界面示意，实际安装提示词请直接复制上方代码块）：
 
-| Step 1 · 复制发送给 AI 自动安装 | Step 2 · 安装完成后输入 `/zhitu` 调用 |
-| :---: | :---: |
-| ![Step 1 · 复制安装提示词发给 AI](./docs/showcase/install-step1.png) | ![Step 2 · 输入 /zhitu 调用](./docs/showcase/install-step2.png) |
+<table>
+  <tr>
+    <th width="50%" align="center">Step 1 · 复制发送给 AI 自动安装</th>
+    <th width="50%" align="center">Step 2 · 安装完成后输入 <code>/zhitu</code> 调用</th>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="./docs/showcase/install-step1.png" alt="Step 1 · 复制安装提示词发给 AI" width="100%"></td>
+    <td width="50%" align="center"><img src="./docs/showcase/install-step2.png" alt="Step 2 · 输入 /zhitu 调用" width="100%"></td>
+  </tr>
+</table>
 
 > **联网与缓存说明**：日常出图与 28 个内置语义图标完全离线可用；仅当节点需要拉取品牌图标（`icons.py --brand` / `--brands`）时，首次会从开源图标源（`lobe-icons` / `simple-icons` / `Iconify` / `svgl.app`）联网拉取并自动缓存至本 Skill 目录下的 `icons/`；断网时请改用 `python3 scripts/icons.py <语义图标名>` 的 28 个内置离线图标。  
 > **本地小模型提速建议**：若使用本地推理模型（如 35B 级别），建议将思考强度设为 `Medium`，可避免过度推演坐标导致的长耗时。
@@ -64,7 +71,7 @@ Windows 请把 `/tmp/arch.html` 换成任意本地路径。
 
 ### 1. 系统架构拓扑图（考题一）
 
-> **生成环境**：Agent **豆包 v2.42.14** · 模型 **DeepSeek V4.1 Flash 1214**（基于 `v1.0.0` 生成；`v1.1.1` 同考题回归 0 error / 0 warning）
+> **生成环境**：Agent **豆包** · 基于 **`v1.2.0`**（`build.py` 流程，静态 `audit.py` 0 error / 0 warning）
 
 | Apple HIG（浅色） | Google Material 3（浅色） |
 | :---: | :---: |
@@ -81,7 +88,7 @@ Windows 请把 `/tmp/arch.html` 换成任意本地路径。
 
 ### 2. 项目排期甘特图（考题一 · 动态周数 & 工期比例条）
 
-> **生成环境**：Agent **豆包 v2.42.14** · 模型 **DeepSeek V4.1 Flash 1214**（基于 `v1.0.0` 生成；`v1.1.1` 同考题回归 0 error / 0 warning）
+> **生成环境**：Agent **豆包** · 基于 **`v1.2.0`**（`build.py` 流程，静态 `audit.py` 0 error / 0 warning）
 
 | Apple HIG（浅色） | Google Material 3（浅色） |
 | :---: | :---: |
@@ -98,7 +105,7 @@ Windows 请把 `/tmp/arch.html` 换成任意本地路径。
 
 ### 3. 3 菱形流程图（考题二 · Google Material 3）
 
-> **生成环境**：Agent **豆包 v2.42.14** · 模型 **DeepSeek V4.1 Flash 1214**（基于 `v1.0.2` 生成）
+> **生成环境**：Agent **豆包** · 基于 **`v1.2.0`**（`build.py` 流程，静态 `audit.py` 0 error / 0 warning）
 
 ![Google Light PR Flow](./docs/showcase/google/03-pr-review-flow-light.png)
 
@@ -111,7 +118,7 @@ Windows 请把 `/tmp/arch.html` 换成任意本地路径。
 
 ### 4. 7 状态生命周期状态机（考题二 · Apple HIG · 底部回环）
 
-> **生成环境**：Agent **豆包 v2.42.14** · 模型 **DeepSeek V4.1 Flash 1214**（基于 `v1.0.2` 生成）
+> **生成环境**：Agent **豆包** · 基于 **`v1.2.0`**（`build.py` 流程，静态 `audit.py` 0 error / 0 warning）
 
 ![Apple Light State Machine](./docs/showcase/apple/04-release-state-light.png)
 
