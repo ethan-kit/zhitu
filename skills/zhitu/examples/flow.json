@@ -1,0 +1,56 @@
+{
+  "type": "flow",
+  "title": "发布审批流程",
+  "columns": 3,
+  "cells": [
+    {
+      "id": "a",
+      "title": "提交发布单",
+      "sub": "研发发起",
+      "icon": "doc"
+    },
+    {
+      "id": "d",
+      "kind": "decision",
+      "title": "审批通过？"
+    },
+    {
+      "id": "b",
+      "title": "执行发布",
+      "sub": "灰度到全量",
+      "icon": "rocket"
+    },
+    null,
+    {
+      "id": "c",
+      "title": "退回修改",
+      "sub": "补充说明",
+      "icon": "code"
+    },
+    null
+  ],
+  "edges": [
+    {
+      "from": "a",
+      "to": "d",
+      "type": "accent"
+    },
+    {
+      "from": "d",
+      "to": "b",
+      "type": "accent",
+      "label": "是"
+    },
+    {
+      "from": "d",
+      "to": "c",
+      "label": "否",
+      "exit": "bottom",
+      "entry": "top"
+    }
+  ],
+  "legend": {
+    "accent": "通过",
+    "default": "退回"
+  }
+}

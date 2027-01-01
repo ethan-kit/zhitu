@@ -8,17 +8,36 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+      ZHITU_REQUIRE_BROWSER: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Verify Chrome & fonts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Linux browser, fonts and sandbox
+        if: runner.os == 'Linux'
         run: |
-          which google-chrome || which chromium-browser || (sudo apt-get update && sudo apt-get install -y chromium-browser)
+          which google-chrome || which chromium-browser || which chromium || (sudo apt-get update && sudo apt-get install -y chromium-browser)
           sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
-      - name: Run full regression suite (browser required)
-        env:
-          ZHITU_REQUIRE_BROWSER: "1"
-        run: python3 tests/test_zhitu.py
+          echo "ZHITU_NO_SANDBOX=1" >> "$GITHUB_ENV"
+      - name: Unit tests
+        shell: bash
+        run: |
+          node tests/test_geometry.js
+          python tests/test_icons_safety.py
+          python tests/test_build.py
+      - name: Browser regression
+        shell: bash
+        run: |
+          python tests/test_zhitu.py
+          python tests/test_examples.py

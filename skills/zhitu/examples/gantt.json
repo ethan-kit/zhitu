@@ -1,0 +1,37 @@
+{
+  "type": "gantt",
+  "title": "研发排期",
+  "weeks": 6,
+  "phases": [
+    {
+      "name": "阶段 1",
+      "color": "blue",
+      "tasks": [
+        {
+          "name": "底座搭建",
+          "start": 1,
+          "span": 2,
+          "label": "10d"
+        }
+      ]
+    },
+    {
+      "name": "阶段 2",
+      "color": "purple",
+      "tasks": [
+        {
+          "name": "联调",
+          "start": 3,
+          "span": 3,
+          "label": "15d"
+        }
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "week": 6,
+      "label": "发布"
+    }
+  ]
+}

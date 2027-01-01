@@ -84,6 +84,12 @@ def find_browser() -> str:
     )
 
 
+def sandbox_flags() -> list[str]:
+    """Keep Chrome's sandbox on, except for root or an explicit opt-out."""
+    is_root = hasattr(os, "geteuid") and os.geteuid() == 0
+    return ["--no-sandbox"] if is_root or os.environ.get("ZHITU_NO_SANDBOX") == "1" else []
+
+
 def infer_canvas_size(html_text: str) -> tuple[int, int]:
     w_m = re.search(r"\.canvas\s*\{[^}]*?\bwidth:\s*(\d+)px", html_text, re.S)
     h_m = re.search(r"\.canvas\s*\{[^}]*?\b(?:min-)?height:\s*(\d+)px", html_text, re.S)
@@ -125,7 +131,7 @@ def inspect_runtime(
         browser,
         "--headless=new",
         "--disable-gpu",
-        "--no-sandbox",
+        *sandbox_flags(),
         "--hide-scrollbars",
         f"--window-size={w},{max(h, 1600)}",
         "--virtual-time-budget=2500",
@@ -205,7 +211,7 @@ def screenshot_html(
         browser,
         "--headless=new",
         "--disable-gpu",
-        "--no-sandbox",
+        *sandbox_flags(),
         "--hide-scrollbars",
         f"--force-device-scale-factor={scale}",
         f"--window-size={w},{h}",
@@ -244,7 +250,7 @@ def export_pdf(
         browser,
         "--headless=new",
         "--disable-gpu",
-        "--no-sandbox",
+        *sandbox_flags(),
         f"--window-size={w},{h}",
         "--virtual-time-budget=2500",
         "--no-pdf-header-footer",
@@ -340,6 +346,16 @@ def render_one_style(
         w = args.width or auto_w
         h = args.height or auto_h
 
+        if args.json:
+            # With --both, one report per style: <name>.apple.json / <name>.google.json
+            target = args.json
+            if args.both:
+                style = "google" if 'data-style="google"' in html_text else "apple"
+                target = target.with_name(f"{target.stem}.{style}{target.suffix}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            ok = not any(i.get("severity") == "ERROR" for i in rt_issues)
+            target.write_text(json.dumps({"ok": ok, "width": w, "height": h, "issues": rt_issues}, ensure_ascii=False, indent=2), encoding="utf-8")
+
         if not args.skip_runtime_audit:
             errs = [i for i in rt_issues if i.get("severity") == "ERROR"]
             warns = [i for i in rt_issues if i.get("severity") == "WARN"]
@@ -427,6 +443,7 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true", help="Treat all runtime WARN as ERROR")
     ap.add_argument("--allow-crossings", action="store_true", help="Allow W-EDGE-CROSS as WARN instead of blocking")
     ap.add_argument("--skip-runtime-audit", action="store_true", help="Skip runtime pixel-level geometry gate")
+    ap.add_argument("--json", type=pathlib.Path, help="Write the runtime audit result to a JSON file")
     args = ap.parse_args()
 
     global _BROWSER_SEM

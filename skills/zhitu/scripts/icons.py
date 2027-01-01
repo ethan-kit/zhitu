@@ -19,13 +19,16 @@ from __future__ import annotations
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
+import html as html_mod
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 
 LOCAL_ICONS_DIR = pathlib.Path(__file__).resolve().parent.parent / "icons"
 
@@ -60,7 +63,7 @@ SEMANTIC_ICONS: dict[str, str] = {
     "workflow": '<rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="9" y="14" width="6" height="6" rx="1.5"/><path d="M9 7h6M12 7v7"/>',
 }
 
-LOBE_CDN = "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/"
+LOBE_CDN = "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/"
 SIMPLE_CDN = "https://cdn.jsdelivr.net/npm/simple-icons@13/icons/"
 ICONIFY_CDN = "https://api.iconify.design/"
 
@@ -149,6 +152,56 @@ def is_valid_svg(raw: bytes) -> bool:
     return head.startswith("<svg") or head.startswith("<?xml")
 
 
+SVG_NS = "http://www.w3.org/2000/svg"
+ET.register_namespace("", SVG_NS)
+ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
+# Allow-list: anything not named here (script, foreignObject, animation, a, ...) is dropped.
+SAFE_TAGS = {
+    "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "defs",
+    "linearGradient", "radialGradient", "stop", "clipPath", "mask", "pattern", "symbol",
+    "use", "title", "desc", "style", "text", "tspan",
+}
+
+
+def _is_external(value: str) -> bool:
+    v = value.lower()
+    if "@import" in v or "javascript:" in v or "\\" in v:
+        return True
+    return any(not u.strip(" '\"").startswith("#") for u in re.findall(r"url\(([^)]*)\)", v))
+
+
+def sanitize_svg(text: str) -> str:
+    """Return a safe copy of an untrusted SVG; raise ValueError if it cannot be parsed."""
+    if "<!entity" in text.lower():
+        raise ValueError("SVG with entity declarations is not allowed")
+    try:
+        root = ET.fromstring(text.strip().encode("utf-8"))
+    except ET.ParseError as exc:
+        raise ValueError(f"Malformed SVG: {exc}") from exc
+
+    def local(name: str) -> str:
+        return name.rsplit("}", 1)[-1]
+
+    if local(root.tag) != "svg":
+        raise ValueError("Root element is not <svg>")
+
+    def clean(el) -> None:
+        for name, value in list(el.attrib.items()):
+            key = local(name).lower()
+            if key.startswith("on") or _is_external(value) or (key == "href" and not value.startswith("#")):
+                del el.attrib[name]
+        for child in list(el):
+            tag = child.tag if isinstance(child.tag, str) else ""
+            ns_ok = tag.startswith("{" + SVG_NS + "}") or not tag.startswith("{")
+            if not ns_ok or local(tag) not in SAFE_TAGS or (local(tag) == "style" and _is_external(child.text or "")):
+                el.remove(child)
+            else:
+                clean(child)
+
+    clean(root)
+    return ET.tostring(root, encoding="unicode")
+
+
 def inline_semantic_svg(name: str) -> str:
     body = SEMANTIC_ICONS[name]
     return (
@@ -194,6 +247,8 @@ def fetch_svg(url: str) -> bytes:
 
 def search_online(query: str, limit: int = 10) -> list[dict[str, str]]:
     """Search official brand SVGs online via svgl.app and Iconify API."""
+    if os.environ.get("ZHITU_OFFLINE") == "1":
+        raise RuntimeError("ZHITU_OFFLINE=1: online icon search is disabled.")
     results: list[dict[str, str]] = []
     seen: set[str] = set()
     q = urllib.parse.quote(query.strip())
@@ -237,80 +292,72 @@ def search_online(query: str, limit: int = 10) -> list[dict[str, str]]:
 
 
 def format_svg_html(key: str, txt: str, tint: str | None) -> tuple[str, str]:
-    """Return (html_snippet, normalized_svg_text)."""
-    txt = re.sub(r"<\?xml[^>]*\?>", "", txt).strip()
-    if tint == "currentColor":
-        if "fill=" in txt:
-            txt = re.sub(r'fill="(?!none)[^"]*"', 'fill="currentColor"', txt)
-        else:
-            txt = txt.replace("<svg", '<svg fill="currentColor"', 1)
-        txt = re.sub(r'\s(?:width|height)="[^"]*"', "", txt)
-        return txt, txt
-
+    """Sanitize an untrusted SVG and return (html_snippet, svg_text)."""
+    if tint and not re.fullmatch(r"currentColor|#[0-9a-fA-F]{3,8}|[a-zA-Z]+", tint):
+        raise ValueError(f"Invalid color {tint!r}")
+    txt = sanitize_svg(txt)
     if tint:
-        if "fill=" in txt:
-            txt = re.sub(r'fill="(?!none)[^"]*"', f'fill="{tint}"', txt)
+        if re.search(r'(?<![-\w])fill="(?!none)', txt):
+            txt = re.sub(r'(?<![-\w])fill="(?!none)[^"]*"', f'fill="{tint}"', txt)
         else:
             txt = txt.replace("<svg", f'<svg fill="{tint}"', 1)
-
+    if 'fill="currentColor"' in txt:
+        # Inline so CSS colour applies; drop fixed size on the ROOT tag only.
+        txt = re.sub(r"<svg\b[^>]*>", lambda m: re.sub(r'\s(?:width|height)="[^"]*"', "", m.group(0)), txt, count=1)
+        return txt, txt
     b64 = base64.b64encode(txt.encode("utf-8")).decode("ascii")
-    return f'<img alt="{key}" src="data:image/svg+xml;base64,{b64}"/>', txt
+    return f'<img alt="{html_mod.escape(key)}" src="data:image/svg+xml;base64,{b64}"/>', txt
 
 
-def save_local_cache(key: str, svg_text: str) -> None:
+def cache_path(key: str) -> pathlib.Path | None:
+    """Cache of UNTINTED sources. The .raw suffix ignores older, possibly tinted caches."""
+    safe = re.sub(r"[^a-z0-9_-]", "", key.lower())
+    return LOCAL_ICONS_DIR / f"{safe}.raw.svg" if safe else None
+
+
+def save_local_cache(key: str, svg_text: str, tint: str | None) -> None:
+    path = cache_path(key)
+    if not path:
+        return
     try:
-        LOCAL_ICONS_DIR.mkdir(parents=True, exist_ok=True)
-        safe = re.sub(r"[^a-z0-9_-]", "", key.lower())
-        if safe:
-            (LOCAL_ICONS_DIR / f"{safe}.svg").write_text(svg_text, encoding="utf-8")
-    except Exception:
+        root = ET.fromstring(sanitize_svg(svg_text))
+        if tint:
+            root.set("data-zhitu-tint", tint)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
+    except (OSError, ValueError):
         pass
 
 
 def fetch_brand_html(brand: str, color_override: str | None = None, use_cache: bool = True) -> str:
     key = brand.strip().lower()
-    # 1. Check local cache first (auto-populated on first fetch; gitignored)
-    if use_cache:
-        local_p = find_local_svg(key)
-        if local_p:
-            raw = local_p.read_bytes()
-            if is_valid_svg(raw):
-                txt = raw.decode("utf-8", errors="ignore").strip()
-                if color_override:
-                    html, _ = format_svg_html(key, txt, color_override)
-                    return html
-                if 'fill="currentColor"' in txt:
-                    return txt
-                b64 = base64.b64encode(raw).decode("ascii")
-                return f'<img alt="{key}" src="data:image/svg+xml;base64,{b64}"/>'
+    # 1. Local cache
+    path = cache_path(key)
+    if use_cache and path and path.is_file():
+        txt = path.read_text(encoding="utf-8")
+        m = re.search(r'data-zhitu-tint="([^"]*)"', txt)
+        txt = re.sub(r' data-zhitu-tint="[^"]*"', "", txt)
+        return format_svg_html(key, txt, color_override or (m.group(1) if m else None))[0]
 
-    # 2. Fetch from curated BRAND_MAP
+    if os.environ.get("ZHITU_OFFLINE") == "1":
+        raise RuntimeError(f"ZHITU_OFFLINE=1 and no cached icon for {brand!r}. Use a built-in semantic icon.")
+
+    # 2. Curated BRAND_MAP, then simple-icons slug, then online search
     raw: bytes | None = None
-    tint: str | None = color_override
+    tint: str | None = None  # source default, never the user's override
     if key in BRAND_MAP:
-        src, slug, default_tint = BRAND_MAP[key]
-        if src == "lobe":
-            url = f"{LOBE_CDN}{slug}.svg"
-        elif src == "iconify":
-            url = f"{ICONIFY_CDN}{slug}.svg"
-        else:
-            url = f"{SIMPLE_CDN}{slug}.svg"
-        tint = color_override or default_tint
-        raw = fetch_svg(url)
+        src, slug, tint = BRAND_MAP[key]
+        base = LOBE_CDN if src == "lobe" else ICONIFY_CDN if src == "iconify" else SIMPLE_CDN
+        raw = fetch_svg(f"{base}{slug}.svg")
     else:
-        # 3a. Direct simple-icons slug attempt
         try:
             raw = fetch_svg(f"{SIMPLE_CDN}{key}.svg")
-            tint = color_override or "currentColor"
+            tint = "currentColor"
         except Exception:
-            # 3b. Automatic online discovery via svgl.app + Iconify
-            hits = search_online(key, limit=5)
-            for h in hits:
+            for h in search_online(key, limit=5):
                 try:
                     raw = fetch_svg(h["url"])
-                    # Keep original colors for svgl / logos / devicon; tint simple-icons
-                    if not color_override and h["source"] == "iconify:simple-icons":
-                        tint = "currentColor"
+                    tint = "currentColor" if h["source"] == "iconify:simple-icons" else None
                     break
                 except Exception:
                     continue
@@ -319,9 +366,9 @@ def fetch_brand_html(brand: str, color_override: str | None = None, use_cache: b
         raise RuntimeError(f"Could not find official SVG logo for brand {brand!r}. Try --search {brand!r} or use a built-in semantic icon.")
 
     txt = raw.decode("utf-8", errors="ignore")
-    html, norm_svg = format_svg_html(key, txt, tint)
+    html, _ = format_svg_html(key, txt, color_override or tint)
     if use_cache:
-        save_local_cache(key, norm_svg)
+        save_local_cache(key, txt, tint)
     return html
 
 

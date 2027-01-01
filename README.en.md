@@ -13,6 +13,16 @@
 
 ---
 
+## Try it without an agent
+
+```bash
+cd skills/zhitu
+python3 scripts/build.py --spec examples/architecture.json -o /tmp/arch.html
+python3 scripts/render.py /tmp/arch.html --out-dir diagram-previews --name arch
+```
+
+---
+
 ## One-Click Install (Copy & Send to Your AI Agent)
 
 Paste this prompt into any Skill-capable AI Agent (WorkBuddy, Codex, Cursor, Antigravity, Doubao, etc.):

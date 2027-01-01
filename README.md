@@ -11,6 +11,20 @@
 
 ---
 
+![架构图示例](./docs/showcase/apple/01-agent-rag-arch-light.png)
+
+## 不装 Agent，先试一下
+
+```bash
+cd skills/zhitu
+python3 scripts/build.py --spec examples/architecture.json -o /tmp/arch.html
+python3 scripts/render.py /tmp/arch.html --out-dir diagram-previews --name arch
+```
+
+Windows 请把 `/tmp/arch.html` 换成任意本地路径。
+
+---
+
 ## 一键安装（直接复制发给你的 AI）
 
 将下面这段话直接复制发送给任意支持 Skill 的 AI Agent（WorkBuddy、Codex、Cursor、Antigravity、豆包等），AI 会自动完成安装：
@@ -146,11 +160,13 @@ zhitu/
 └── skills/zhitu/
     ├── SKILL.md                 # 核心规范、双门禁工作流与设计纪律
     ├── assets/
-    │   └── template.html        # Apple/Google 4 套 CSS 设计系统 + 碰撞逃逸路由器 + 运行时自检
+    │   └── template.html        # Apple/Google 4 套 CSS 设计系统 + 页面骨架（脚本见 assets/js/）
     ├── references/
     │   └── examples.md          # 路由参数速查 + 拓扑图 / 流程图 / 状态机 / 动态甘特图范本
     └── scripts/
         ├── icons.py             # 本地自动缓存 + 60+ 品牌图标源 + --brands 并发 + 28 个 MIT 语义图标
+        ├── spec.py              # 结构化 JSON → 节点与连线
+        ├── build.py             # 拼装 body.html + edges.json 与模板
         ├── audit.py             # 静态规范质检门禁（15 ERROR + 3 WARN）
         └── render.py            # Chrome/Edge 运行时像素门禁（19 项）+ 并发 --both / --pdf / --html
 ```

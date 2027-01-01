@@ -1,6 +1,6 @@
 # zhitu 声明式 HTML 组件与路由范本（全 4 种图型）
 
-直接复制 `assets/template.html`，替换 `__STYLE__`（`apple` / `google`）、`__MODE__`（`light`）、`__TITLE__`、`__WIDTH__`（架构图推荐 `1440`，流程图/状态机推荐 `1360`，甘特图推荐 `1440`）、`__HEIGHT__`（运行时会自动按内容精确调整高度）、`__BODY__`、`__EDGES_JSON__`。
+用 `scripts/build.py` 拼装页面，不要手工复制模板：把节点片段写入 `body.html`（即下文的 `__BODY__`），连线数组写入 `edges.json`（即 `__EDGES_JSON__`），再执行 `python3 scripts/build.py --body body.html --edges edges.json --title "标题" [--style google] [--width 1360] -o diagram.html`。宽度推荐：架构图与甘特图 `1440`，流程图/状态机 `1360`；高度会在渲染时自动调整。
 
 ---
 
@@ -216,11 +216,12 @@
 
 ## 5. 最小完整可运行骨架示例
 
-将 `assets/template.html` 中的占位符按如下替换即可直接跑通 `audit.py` + `render.py --both`：
-- `__STYLE__` → `apple`
-- `__MODE__` → `light`
-- `__TITLE__` → `系统总体架构`
-- `__WIDTH__` → `1440`
-- `__HEIGHT__` → `780`
-- `__BODY__` → 上方任意一段 `.header` + 主体布局 + `<div class="footer"><span>系统总体架构</span><span>架构视图</span></div>`
-- `__EDGES_JSON__` → 连线 JSON 数组（甘特图等无线图填 `[]`）
+1. `body.html`：上方任意一段 `.header` + 主体布局，末尾加 `<div class="footer"><span>系统总体架构</span><span>架构视图</span></div>`
+2. `edges.json`：对应的连线 JSON 数组（甘特图等无线图可省略）
+3. 在 Skill 根目录执行：
+
+```bash
+python3 scripts/build.py --body body.html --edges edges.json --title "系统总体架构" --height 780 -o diagram.html
+python3 scripts/audit.py diagram.html
+python3 scripts/render.py diagram.html --both --out-dir diagram-previews --name 01-arch
+```

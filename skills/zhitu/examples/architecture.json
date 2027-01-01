@@ -1,0 +1,90 @@
+{
+  "type": "architecture",
+  "title": "订单系统总体架构",
+  "subtitle": "接入 · 服务 · 数据",
+  "layers": [
+    {
+      "title": "网关层",
+      "color": "blue",
+      "nodes": [
+        {
+          "id": "web",
+          "title": "Web 工作台",
+          "sub": "下单与查询",
+          "icon": "client"
+        },
+        {
+          "id": "gw",
+          "title": "API 网关",
+          "sub": "鉴权 · 限流",
+          "icon": "gateway"
+        }
+      ]
+    },
+    {
+      "title": "服务层",
+      "color": "purple",
+      "nodes": [
+        {
+          "id": "ord",
+          "title": "订单服务",
+          "sub": "创建与状态流转",
+          "icon": "workflow"
+        },
+        {
+          "id": "pay",
+          "title": "支付服务",
+          "sub": "扣款与对账",
+          "icon": "shield"
+        }
+      ]
+    },
+    {
+      "title": "数据层",
+      "color": "green",
+      "nodes": [
+        {
+          "id": "db1",
+          "title": "订单库",
+          "sub": "主从部署",
+          "icon": "db"
+        },
+        {
+          "id": "db2",
+          "title": "支付库",
+          "sub": "加密存储",
+          "icon": "storage"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "web",
+      "to": "gw",
+      "type": "accent"
+    },
+    {
+      "from": "gw",
+      "to": "ord",
+      "type": "accent"
+    },
+    {
+      "from": "ord",
+      "to": "db1"
+    },
+    {
+      "from": "pay",
+      "to": "db2"
+    },
+    {
+      "from": "ord",
+      "to": "pay",
+      "type": "accent"
+    }
+  ],
+  "legend": {
+    "accent": "主链路",
+    "default": "数据读写"
+  }
+}

@@ -27,7 +27,10 @@ import time
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SKILL = REPO / "skills/zhitu"
-TPL = (SKILL / "assets/template.html").read_text(encoding="utf-8")
+sys.path.insert(0, str(SKILL / "scripts"))
+from build import load_template  # noqa: E402
+
+TPL = load_template()
 AUDIT = str(SKILL / "scripts/audit.py")
 ICONS = str(SKILL / "scripts/icons.py")
 RENDER = str(SKILL / "scripts/render.py")
@@ -38,7 +41,7 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
 
 
 def sem_icon(name: str) -> str:
-    res = run(["python3", ICONS, name])
+    res = run([sys.executable, ICONS, name])
     assert res.returncode == 0, f"icons.py {name} failed: {res.stderr}"
     return res.stdout.strip()
 
@@ -71,7 +74,7 @@ def test_static_and_icons(td: pathlib.Path) -> None:
     for name, payload in [("obj.html", '{"bad": 1}'), ("arr.html", "[123, null]")]:
         f = td / name
         f.write_text(f'<html data-style="apple"><body><script id="zhitu-edges" type="application/json">{payload}</script></body></html>', encoding="utf-8")
-        r = run(["python3", AUDIT, str(f)])
+        r = run([sys.executable, AUDIT, str(f)])
         assert r.returncode == 1 and "E-BAD-EDGES-JSON" in r.stdout and "Traceback" not in r.stderr, r.stdout + r.stderr
 
     # 2. Self-loop + phantom legend swatch
@@ -84,7 +87,7 @@ def test_static_and_icons(td: pathlib.Path) -> None:
         '<div class="footer">x</div></body></html>',
         encoding="utf-8",
     )
-    r = run(["python3", AUDIT, str(f)])
+    r = run([sys.executable, AUDIT, str(f)])
     assert r.returncode == 1 and "E-SELF-LOOP" in r.stdout and "W-LEGEND-MISMATCH" in r.stdout, r.stdout
 
     # 3. E-GANTT-COL-MISMATCH static check (bad span sum fails; valid span 2 passes)
@@ -97,7 +100,7 @@ def test_static_and_icons(td: pathlib.Path) -> None:
         '</div></div><div class="footer">x</div></body></html>',
         encoding="utf-8",
     )
-    r_gb = run(["python3", AUDIT, str(f_gb)])
+    r_gb = run([sys.executable, AUDIT, str(f_gb)])
     assert r_gb.returncode == 1 and "E-GANTT-COL-MISMATCH" in r_gb.stdout, r_gb.stdout
 
     f_go = td / "ok_gantt.html"
@@ -109,7 +112,7 @@ def test_static_and_icons(td: pathlib.Path) -> None:
         '</div></div><div class="footer">x</div></body></html>',
         encoding="utf-8",
     )
-    r_go = run(["python3", AUDIT, str(f_go)])
+    r_go = run([sys.executable, AUDIT, str(f_go)])
     assert r_go.returncode == 0, r_go.stdout
 
     # 3b. Default 6-column Gantt mismatch (no --gantt-cols specified, 7 cells -> E-GANTT-COL-MISMATCH)
@@ -121,17 +124,17 @@ def test_static_and_icons(td: pathlib.Path) -> None:
         + '</div></div><div class="footer">x</div></body></html>',
         encoding="utf-8",
     )
-    r_g6 = run(["python3", AUDIT, str(f_g6)])
+    r_g6 = run([sys.executable, AUDIT, str(f_g6)])
     assert r_g6.returncode == 1 and "E-GANTT-COL-MISMATCH" in r_g6.stdout, r_g6.stdout
 
     # 4. icons.py --list & clean error on unknown brand / --brands
-    r = run(["python3", ICONS, "--list", "--json"])
+    r = run([sys.executable, ICONS, "--list", "--json"])
     assert r.returncode == 0
     data = json.loads(r.stdout)
     assert len(data["semantic"]) == 28 and len(data["brands"]) >= 65
-    r2 = run(["python3", ICONS, "--brand", "zzz_unknown_brand_999", "--no-cache"])
+    r2 = run([sys.executable, ICONS, "--brand", "zzz_unknown_brand_999", "--no-cache"])
     assert r2.returncode != 0 and "Traceback" not in r2.stderr and "Error:" in r2.stderr, r2.stderr
-    r3 = run(["python3", ICONS, "--brands", "zzz_unknown_brand_999", "--no-cache"])
+    r3 = run([sys.executable, ICONS, "--brands", "zzz_unknown_brand_999", "--no-cache"])
     assert r3.returncode != 0 and "Traceback" not in r3.stderr and "Error:" in r3.stderr, r3.stderr
     print("[PASS] Static audit (malformed JSON, E-SELF-LOOP, W-LEGEND-MISMATCH, E-GANTT-COL-MISMATCH) & icons CLI")
 
@@ -148,7 +151,7 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     # 4. Plain HTML & forged empty audit tags -> E-MISSING-RUNTIME-AUDIT
     plain = td / "plain.html"
     plain.write_text("<!DOCTYPE html><html><body><h1>Plain</h1></body></html>", encoding="utf-8")
-    r = run(["python3", RENDER, str(plain), "--out-dir", str(td / "o_plain"), "--name", "p"])
+    r = run([sys.executable, RENDER, str(plain), "--out-dir", str(td / "o_plain"), "--name", "p"])
     assert r.returncode == 1 and "E-MISSING-RUNTIME-AUDIT" in r.stdout, r.stdout
 
     forged = td / "forged.html"
@@ -159,7 +162,7 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
         '</body></html>',
         encoding="utf-8",
     )
-    r = run(["python3", RENDER, str(forged), "--out-dir", str(td / "o_forged"), "--name", "f"])
+    r = run([sys.executable, RENDER, str(forged), "--out-dir", str(td / "o_forged"), "--name", "f"])
     assert r.returncode == 1 and "E-MISSING-RUNTIME-AUDIT" in r.stdout, r.stdout
     # Forged2: full hand-forged data-zhitu-audited="1" + matching declaredEdges -> blocked by random nonce!
     forged2 = td / "forged2.html"
@@ -173,7 +176,7 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
         '</body></html>',
         encoding="utf-8",
     )
-    r = run(["python3", RENDER, str(forged2), "--out-dir", str(td / "o_forged2"), "--name", "f2"])
+    r = run([sys.executable, RENDER, str(forged2), "--out-dir", str(td / "o_forged2"), "--name", "f2"])
     assert r.returncode == 1 and "E-MISSING-RUNTIME-AUDIT" in r.stdout, r.stdout
     print("[PASS] Anti-forge & fake-PASS blocked including full forged2.html (random nonce)")
 
@@ -190,13 +193,13 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     e_bad_dir = [{"from": "a", "to": "b", "exit": "right", "entry": "left", "points": [[570, 260]]}]
     f_dir = td / "bad_dir.html"
     f_dir.write_text(fill(b_arr, e_bad_dir, "bad_dir", "apple", 1000, 380), encoding="utf-8")
-    r = run(["python3", RENDER, str(f_dir), "--out-dir", str(td / "o_dir"), "--name", "d"])
+    r = run([sys.executable, RENDER, str(f_dir), "--out-dir", str(td / "o_dir"), "--name", "d"])
     assert r.returncode == 1 and "E-ARROW-DIRECTION" in r.stdout, r.stdout
 
     # 6. Missing edge target -> E-EDGE-NOT-RENDERED
     f_miss = td / "miss_edge.html"
     f_miss.write_text(fill(b_arr, [{"from": "a", "to": "nonexistent"}], "miss", "apple", 1000, 380), encoding="utf-8")
-    r = run(["python3", RENDER, str(f_miss), "--out-dir", str(td / "o_miss"), "--name", "m"])
+    r = run([sys.executable, RENDER, str(f_miss), "--out-dir", str(td / "o_miss"), "--name", "m"])
     assert r.returncode == 1 and "E-EDGE-NOT-RENDERED" in r.stdout, r.stdout
 
     # 7. Same-side left->left + out-of-range entryOffset clamp -> PASS (0 errors!)
@@ -211,7 +214,7 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     e_same = [{"from": "s1", "to": "s2", "exit": "left", "entry": "left", "entryOffset": 2.5}]
     f_same = td / "same_side.html"
     f_same.write_text(fill(b_same, e_same, "same", "apple", 640, 420), encoding="utf-8")
-    r = run(["python3", RENDER, str(f_same), "--out-dir", str(td / "o_same"), "--name", "s"])
+    r = run([sys.executable, RENDER, str(f_same), "--out-dir", str(td / "o_same"), "--name", "s"])
     assert r.returncode == 0, r.stdout + r.stderr
     print("[PASS] Arrow gates (E-ARROW-DIRECTION, E-EDGE-NOT-RENDERED), offset clamp & same-side routing")
 
@@ -237,7 +240,7 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     ]
     f_esc = td / "escape.html"
     f_esc.write_text(fill(b_esc, e_esc, "escape", "apple", 1200, 560), encoding="utf-8")
-    r_esc = run(["python3", RENDER, str(f_esc), "--strict", "--out-dir", str(td / "o_esc"), "--name", "esc"])
+    r_esc = run([sys.executable, RENDER, str(f_esc), "--strict", "--out-dir", str(td / "o_esc"), "--name", "esc"])
     assert r_esc.returncode == 0, r_esc.stdout + r_esc.stderr
 
     # 7c. top-loop (with back-side entry:'bottom') + left-loop on surrounded center card
@@ -247,7 +250,7 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     ]
     f_esc2 = td / "escape2.html"
     f_esc2.write_text(fill(b_esc, e_esc2, "escape2", "apple", 1200, 560), encoding="utf-8")
-    r_esc2 = run(["python3", RENDER, str(f_esc2), "--strict", "--out-dir", str(td / "o_esc2"), "--name", "esc2"])
+    r_esc2 = run([sys.executable, RENDER, str(f_esc2), "--strict", "--out-dir", str(td / "o_esc2"), "--name", "esc2"])
     assert r_esc2.returncode == 0, r_esc2.stdout + r_esc2.stderr
 
     # 7d. 3 concurrent bottom-loops in tight 28px vertical gap (tests edge-lane compression + collision-verified escapeY)
@@ -259,7 +262,7 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     ]
     f_tight = td / "escape_tight.html"
     f_tight.write_text(fill(b_tight, e_tight, "tight", "apple", 1200, 520), encoding="utf-8")
-    r_tight = run(["python3", RENDER, str(f_tight), "--allow-crossings", "--out-dir", str(td / "o_tight"), "--name", "tight"])
+    r_tight = run([sys.executable, RENDER, str(f_tight), "--allow-crossings", "--out-dir", str(td / "o_tight"), "--name", "tight"])
     assert r_tight.returncode == 0, r_tight.stdout + r_tight.stderr
     print("[PASS] Surrounded-card collision-escape routing (all 4 loops + back-side entry + 3x tight gap)")
 
@@ -328,10 +331,10 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     ]
     f_topo = td / "exam1_topo.html"
     f_topo.write_text(fill(topo_body, topo_edges, "AI Agent & RAG"), encoding="utf-8")
-    r_a = run(["python3", AUDIT, "--strict", str(f_topo)])
+    r_a = run([sys.executable, AUDIT, "--strict", str(f_topo)])
     assert r_a.returncode == 0, r_a.stdout
     t0 = time.monotonic()
-    r_r = run(["python3", RENDER, str(f_topo), "--both", "--pdf", "--html", "--strict", "--out-dir", str(td / "o_topo"), "--name", "topo"])
+    r_r = run([sys.executable, RENDER, str(f_topo), "--both", "--pdf", "--html", "--strict", "--out-dir", str(td / "o_topo"), "--name", "topo"])
     dt_both = time.monotonic() - t0
     assert r_r.returncode == 0, r_r.stdout + r_r.stderr
     # Exact PDF page size & page count verification
@@ -364,8 +367,8 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     """
     f_gantt = td / "exam1_gantt.html"
     f_gantt.write_text(fill(gantt_body, [], "Gantt", "apple", 1440, 420), encoding="utf-8")
-    assert run(["python3", AUDIT, "--strict", str(f_gantt)]).returncode == 0
-    r_g = run(["python3", RENDER, str(f_gantt), "--both", "--strict", "--out-dir", str(td / "o_gantt"), "--name", "gantt"])
+    assert run([sys.executable, AUDIT, "--strict", str(f_gantt)]).returncode == 0
+    r_g = run([sys.executable, RENDER, str(f_gantt), "--both", "--strict", "--out-dir", str(td / "o_gantt"), "--name", "gantt"])
     assert r_g.returncode == 0, r_g.stdout + r_g.stderr
     print("[PASS] Exam 1B 6-Week Gantt (.ms-cell .ms-diamond, --both)")
 
@@ -407,9 +410,9 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     ]
     f_flow = td / "exam2_flow.html"
     f_flow.write_text(fill(flow_body, flow_edges, "PR Flow", "google", 1360, 620), encoding="utf-8")
-    r_fa = run(["python3", AUDIT, "--strict", str(f_flow)])
+    r_fa = run([sys.executable, AUDIT, "--strict", str(f_flow)])
     assert r_fa.returncode == 0, r_fa.stdout
-    r_fr = run(["python3", RENDER, str(f_flow), "--strict", "--out-dir", str(td / "o_flow"), "--name", "flow"])
+    r_fr = run([sys.executable, RENDER, str(f_flow), "--strict", "--out-dir", str(td / "o_flow"), "--name", "flow"])
     assert r_fr.returncode == 0, r_fr.stdout + r_fr.stderr
     print("[PASS] Exam 2A 3-Diamond Flowchart (google, 0 error, 0 warning)")
 
@@ -450,9 +453,9 @@ def test_runtime_gates_and_exams(td: pathlib.Path) -> None:
     ]
     f_sm = td / "exam2_sm.html"
     f_sm.write_text(fill(sm_body, sm_edges, "State Machine", "apple", 1360, 480), encoding="utf-8")
-    r_sa = run(["python3", AUDIT, "--strict", str(f_sm)])
+    r_sa = run([sys.executable, AUDIT, "--strict", str(f_sm)])
     assert r_sa.returncode == 0, r_sa.stdout
-    r_sr = run(["python3", RENDER, str(f_sm), "--strict", "--out-dir", str(td / "o_sm"), "--name", "sm"])
+    r_sr = run([sys.executable, RENDER, str(f_sm), "--strict", "--out-dir", str(td / "o_sm"), "--name", "sm"])
     assert r_sr.returncode == 0, r_sr.stdout + r_sr.stderr
     print("[PASS] Exam 2B 7-State Lifecycle State Machine (apple, 0 error, 0 warning)")
 
@@ -462,7 +465,7 @@ def main() -> int:
         td_path = pathlib.Path(td)
         test_static_and_icons(td_path)
         test_runtime_gates_and_exams(td_path)
-    print("\nALL ZHITU V1.1.1 REGRESSION TESTS PASSED!")
+    print("\nALL ZHITU V1.1.1 REGRESSION TESTS PASSED!" if has_browser() else "\nSTATIC TESTS PASSED; RUNTIME BROWSER TESTS SKIPPED.")
     return 0
 
 

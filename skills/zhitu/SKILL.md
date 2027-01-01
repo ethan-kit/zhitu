@@ -27,11 +27,14 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
    - 未列出的品牌可先检索：python3 scripts/icons.py --search <keyword>
    - 内部业务模块或断网环境，执行 python3 scripts/icons.py <name> 获取 28 个 MIT 内联 SVG
         ↓
-3. 基于 assets/template.html 与 references/examples.md 生成单份 HTML（放系统临时目录）
+3. 参照 references/examples.md 只写两个文件：节点片段 body.html 与连线 edges.json（放系统临时目录），
+   （简单布局可改为只写一份 JSON：python3 scripts/build.py --spec diagram.json -o diagram.html，格式见 examples/）
+   手写片段时再用脚本拼装（不要手工复制 template.html；甘特图无连线时省略 --edges）：
+     python3 scripts/build.py --body body.html --edges edges.json --title "标题" -o diagram.html
    - 节点用 CSS Grid / Flexbox 声明式布局，同列纵向堆叠的 .group 容器天然左右对齐
    - 分组容器按业务域标注 .tonal-neutral / .tonal-blue / .tonal-green / .tonal-purple / .tonal-amber
      （Google 模式自动呈现官方 Tonal 浅色语义分区；Apple 模式自动保持纯净中性灰阶！）
-   - 连线只写 #zhitu-edges JSON：
+   - 连线只写在 edges.json：
      * 同口多线自动按 1/(n+1) 散开端口，无需手算 entryOffset/exitOffset
      * 跨层告警/回环优先使用 route:"bottom-loop" / "top-loop" / "right-loop" / "left-loop"（即使起点/终点是被四面包围的中间卡片，路由器也会自动做碰撞检测并经层间走廊逃逸到画布外沿，严禁手算像素 points！）
      * 支持自定义 midX / midY / laneSpacing / labelPos / 严格正交 points:[[x,y],...]
@@ -48,9 +51,11 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
        E-EDGE-THROUGH-CARD / E-LABEL-ON-BORDER / E-LABEL-ON-CARD / E-LABEL-OVERLAP /
        E-EDGE-THROUGH-LABEL / E-EDGE-THROUGH-TEXT / E-TEXT-OVERFLOW / W-EDGE-CROSS，
        报错附带精确像素坐标与差值，任意 ERROR 直接拒绝出图！）
-   c) 使用 read_file 亲自逐项视觉复核浅色 + 深色两张 2x PNG
+   c) 用看图工具（如 read_file）亲自逐项视觉复核浅色 + 深色两张 2x PNG
         ↓
-5. 任意 1 项不通过 → 根据坐标提示定点修复 → 回到步骤 4 重审
+5. 任意 1 项不通过 → 根据坐标提示定点修复 → 回到步骤 4 重审（可用 render.py --json report.json 读取结构化结果）
+   - 最多自动修复 3 轮；仍未通过时向用户说明剩余问题并请其取舍
+   - 语义自查：每个节点的输入来源、输出去向是否符合业务（例如处理类节点不应无人触发）
         ↓
 6. 全部 PASS → 仅将成品 2x PNG 交付给用户（路径：diagram-previews/<style>/）
 ```
@@ -59,7 +64,7 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
 - 跳过 `audit.py` 或给 `render.py` 传 `--skip-runtime-audit` 绕过门禁；
 - 已知技术品牌偷懒不调 `icons.py --brand`；
 - 未经用户明确要求，禁止擅自传 `--both` 多出双风格（默认只输出 `apple` 浅/深 2 张 PNG），也不要主动交付 `.html`、`.pdf` 或中间临时文件；
-- 在未用 `read_file` 查看浅/深两张 PNG 前声称“零瑕疵”。
+- 在未实际查看浅/深两张 PNG 前声称“零瑕疵”。
 
 ---
 
