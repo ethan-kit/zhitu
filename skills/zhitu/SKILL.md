@@ -6,7 +6,7 @@ description: 绘制 Apple/Google 风格架构图、流程图、拓扑图、状�
 # zhitu — 出版级技术制图 Skill（`/zhitu`）
 
 默认主题：**`apple`**（除非用户指定 `google`；Apple HIG 与 Google Material 3 必须呈现出各自标志性的视觉区分与同等高水准）。  
-渲染引擎：**HTML/CSS + 走廊感知自动正交 SVG 路由器 + Chrome 像素级实时几何双门禁 → 本机 Chrome / Edge 导出 2x 浅/深色高清 PNG**（仅需 Python 3 与本机 Chrome / Edge，无需 `pip / npm`，macOS / Windows / Linux 开箱即用；默认只交付 2x 浅/深 PNG，按需支持 `--both`、`--pdf` 与 `--html`）。
+渲染引擎：**HTML/CSS + 走廊感知自动正交 SVG 路由器 + Chrome 像素级实时几何双门禁 → 本机 Chrome / Edge 导出 2x 浅/深色高清 PNG**（仅需 Python 3 与本机 Chrome / Edge，无需 `pip / npm`，macOS / Windows / Linux 开箱即用；默认只交付 2x 浅/深 PNG，按需支持 `--svg`、`--both`、`--pdf` 与 `--html`）。
 
 ---
 
