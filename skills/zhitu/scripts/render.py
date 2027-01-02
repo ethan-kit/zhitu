@@ -14,7 +14,7 @@ Features:
      --allow-crossings is set) is detected.
   3. Exports crisp 2x Retina Light & Dark PNGs from a single HTML file.
   4. Supports --both to render Apple HIG + Google Cloud/M3 (4 PNGs) from ONE HTML.
-  5. Optional on-demand --pdf (vector PDF) and --html (pan/zoom Light/Dark viewer).
+  5. Optional on-demand --pdf (vector PDF), --svg (pure vector SVG), and --html (pan/zoom Light/Dark viewer).
 """
 from __future__ import annotations
 
@@ -227,6 +227,292 @@ def screenshot_html(
     print(f"OK [png {scale}x {w}x{h}] -> {out_png} ({out_png.stat().st_size} bytes)")
 
 
+_SVG_EXPORTER_JS = r"""
+<script>
+(function(){
+  function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function num(v){const n=parseFloat(v);return Number.isFinite(n)?n:0;}
+  function round(v){return Math.round(v*100)/100;}
+  function parseColor(c){
+    if(!c||c==="transparent"||c==="rgba(0, 0, 0, 0)")return {color:"none",opacity:0};
+    const m=c.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/);
+    if(!m)return {color:c,opacity:1};
+    const r=Math.round(+m[1]),g=Math.round(+m[2]),b=Math.round(+m[3]);
+    const a=m[4]===undefined?1:+m[4];
+    if(a<=0)return {color:"none",opacity:0};
+    const hex="#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("");
+    return {color:hex,opacity:Math.round(a*1000)/1000};
+  }
+  function emitSvg(){
+    const canvas=document.querySelector(".canvas")||document.body;
+    const cb=canvas.getBoundingClientRect();
+    const W=Math.round(cb.width), H=Math.round(cb.height);
+    const ox=cb.left, oy=cb.top;
+    const csCanvas=getComputedStyle(canvas);
+    const bg=parseColor(csCanvas.backgroundColor);
+    const isDark=document.documentElement.getAttribute("data-mode")==="dark";
+
+    const parts=[];
+    const defs=[];
+    if(!isDark){
+      defs.push('<filter id="zh-shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/></filter>');
+    }
+    const edgesSvg=document.getElementById("zhitu-edges-svg")||canvas.querySelector("svg.edges-layer");
+    let edgeInner="";
+    if(edgesSvg){
+      const d=edgesSvg.querySelector("defs");
+      if(d)defs.push(d.innerHTML);
+      const clone=edgesSvg.cloneNode(true);
+      const cd=clone.querySelector("defs");
+      if(cd)cd.remove();
+      edgeInner=clone.innerHTML;
+    }
+
+    function rectAttr(el,r,fillFallback,withShadow){
+      const cs=getComputedStyle(el);
+      const f=parseColor(cs.backgroundColor);
+      const b=parseColor(cs.borderTopColor);
+      const bw=num(cs.borderTopWidth);
+      const rad=Math.min(num(cs.borderTopLeftRadius),r.width/2,r.height/2);
+      const fill=f.color==="none"?(fillFallback||"none"):f.color;
+      const fo=f.color==="none"?1:f.opacity;
+      let s='<rect x="'+round(r.left-ox)+'" y="'+round(r.top-oy)+'" width="'+round(r.width)+'" height="'+round(r.height)+'"';
+      if(rad>0)s+=' rx="'+round(rad)+'" ry="'+round(rad)+'"';
+      s+=' fill="'+fill+'"';
+      if(fo<1&&fill!=="none")s+=' fill-opacity="'+fo+'"';
+      if(bw>0&&b.color!=="none"){
+        s+=' stroke="'+b.color+'" stroke-width="'+round(bw)+'"';
+        if(b.opacity<1)s+=' stroke-opacity="'+b.opacity+'"';
+      }
+      if(withShadow&&!isDark&&cs.boxShadow&&cs.boxShadow!=="none")s+=' filter="url(#zh-shadow)"';
+      return s+'/>';
+    }
+
+    function emitText(el,overrideX,overrideAnchor){
+      if(!el)return;
+      const cs=getComputedStyle(el);
+      if(cs.display==="none"||cs.visibility==="hidden"||num(cs.opacity)===0)return;
+      const raw=(el.textContent||"").trim();
+      if(!raw)return;
+      const col=parseColor(cs.color);
+      const fs=num(cs.fontSize);
+      const fw=cs.fontWeight||"400";
+      const ff=(cs.fontFamily||'"PingFang SC","Helvetica Neue",Arial,sans-serif').replace(/"/g,"'");
+      const ta=overrideAnchor||(cs.textAlign==="center"?"middle":cs.textAlign==="right"?"end":"start");
+      const lines=[];
+      const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null);
+      let node;
+      const lineMap=new Map();
+      while((node=walker.nextNode())){
+        const t=node.nodeValue;
+        if(!t||!t.trim())continue;
+        for(let i=0;i<t.length;i++){
+          const range=document.createRange();
+          range.setStart(node,i);range.setEnd(node,i+1);
+          const rr=range.getBoundingClientRect();
+          if(!rr||rr.width===0&&rr.height===0)continue;
+          const key=Math.round(rr.top/6)*6;
+          if(!lineMap.has(key))lineMap.set(key,{left:rr.left,right:rr.right,top:rr.top,bottom:rr.bottom,text:""});
+          const entry=lineMap.get(key);
+          entry.left=Math.min(entry.left,rr.left);
+          entry.right=Math.max(entry.right,rr.right);
+          entry.top=Math.min(entry.top,rr.top);
+          entry.bottom=Math.max(entry.bottom,rr.bottom);
+          entry.text+=t[i];
+        }
+      }
+      const keys=Array.from(lineMap.keys()).sort((a,b)=>a-b);
+      for(const k of keys){
+        const entry=lineMap.get(k);
+        const txt=entry.text.trim();
+        if(!txt)continue;
+        const x=overrideX!==undefined?overrideX:(ta==="middle"?(entry.left+entry.right)/2-ox:ta==="end"?entry.right-ox:entry.left-ox);
+        const y=(entry.top+entry.bottom)/2-oy+fs*0.35;
+        let tag='<text x="'+round(x)+'" y="'+round(y)+'" fill="'+(col.color==="none"?"#1d1d1f":col.color)+'"';
+        if(col.opacity<1)tag+=' fill-opacity="'+col.opacity+'"';
+        tag+=' font-family="'+ff+'" font-size="'+round(fs)+'px" font-weight="'+fw+'" text-anchor="'+ta+'">'+esc(txt)+'</text>';
+        parts.push(tag);
+      }
+    }
+
+    function emitInlineSvg(svgEl){
+      const r=svgEl.getBoundingClientRect();
+      if(r.width<=0||r.height<=0)return;
+      const cs=getComputedStyle(svgEl);
+      const col=parseColor(cs.color);
+      const vb=(svgEl.getAttribute("viewBox")||("0 0 "+r.width+" "+r.height)).trim().split(/[\s,]+/).map(Number);
+      const clone=svgEl.cloneNode(true);
+      clone.setAttribute("x",String(round(r.left-ox)));
+      clone.setAttribute("y",String(round(r.top-oy)));
+      clone.setAttribute("width",String(round(r.width)));
+      clone.setAttribute("height",String(round(r.height)));
+      clone.removeAttribute("class");
+      clone.removeAttribute("style");
+      let s=clone.outerHTML;
+      if(col.color!=="none")s=s.replace(/currentColor/g,col.color);
+      parts.push(s);
+    }
+
+    // 1. Canvas background
+    parts.push('<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+(bg.color==="none"?"#ffffff":bg.color)+'"/>');
+
+    // 2. Top accent bar (Google style)
+    canvas.querySelectorAll(".top-accent-bar span").forEach(sp=>{
+      const r=sp.getBoundingClientRect();
+      if(r.width>0&&r.height>0)parts.push(rectAttr(sp,r));
+    });
+
+    // 3. Groups
+    canvas.querySelectorAll(".group").forEach(g=>{
+      const r=g.getBoundingClientRect();
+      if(r.width<=0||r.height<=0)return;
+      parts.push(rectAttr(g,r,null,true));
+    });
+    canvas.querySelectorAll(".group-title, .group-meta").forEach(el=>emitText(el));
+
+    // 4. Cards & special nodes
+    canvas.querySelectorAll(".card, .terminal").forEach(el=>{
+      const r=el.getBoundingClientRect();
+      if(r.width<=0||r.height<=0)return;
+      parts.push(rectAttr(el,r,null,true));
+    });
+    canvas.querySelectorAll(".start-dot").forEach(el=>{
+      const r=el.getBoundingClientRect();
+      const cs=getComputedStyle(el);
+      const f=parseColor(cs.backgroundColor);
+      if(r.width>0)parts.push('<circle cx="'+round((r.left+r.right)/2-ox)+'" cy="'+round((r.top+r.bottom)/2-oy)+'" r="'+round(r.width/2)+'" fill="'+(f.color==="none"?"#1d1d1f":f.color)+'"/>');
+    });
+    canvas.querySelectorAll(".diamond-wrap svg").forEach(svgEl=>{
+      const r=svgEl.getBoundingClientRect();
+      const poly=svgEl.querySelector("polygon");
+      if(poly&&r.width>0){
+        const cs=getComputedStyle(poly);
+        const f=parseColor(cs.fill);
+        const st=parseColor(cs.stroke);
+        const sw=num(cs.strokeWidth)||1.4;
+        const vb=(svgEl.getAttribute("viewBox")||"0 0 260 76").split(/[\s,]+/).map(Number);
+        const sx=r.width/(vb[2]||r.width), sy=r.height/(vb[3]||r.height);
+        const pts=(poly.getAttribute("points")||"").trim().split(/\s+/).map(p=>{
+          const [px,py]=p.split(",").map(Number);
+          return round(r.left-ox+px*sx)+","+round(r.top-oy+py*sy);
+        }).join(" ");
+        parts.push('<polygon points="'+pts+'" fill="'+(f.color==="none"?"#fff9eb":f.color)+'" stroke="'+(st.color==="none"?"#f5b841":st.color)+'" stroke-width="'+round(sw)+'"/>');
+      }
+    });
+
+    // 5. Badges & icons
+    canvas.querySelectorAll(".badge").forEach(b=>{
+      const r=b.getBoundingClientRect();
+      if(r.width<=0||r.height<=0)return;
+      parts.push(rectAttr(b,r));
+      const innerSvg=b.querySelector("svg");
+      if(innerSvg){
+        emitInlineSvg(innerSvg);
+      }else{
+        const img=b.querySelector("img");
+        if(img&&img.src){
+          const ir=img.getBoundingClientRect();
+          parts.push('<image href="'+esc(img.src)+'" x="'+round(ir.left-ox)+'" y="'+round(ir.top-oy)+'" width="'+round(ir.width)+'" height="'+round(ir.height)+'"/>');
+        }
+      }
+    });
+
+    // 6. Edges layer (above cards, below labels)
+    if(edgeInner){
+      const eb=edgesSvg.getBoundingClientRect();
+      const ex=round(eb.left-ox), ey=round(eb.top-oy);
+      parts.push('<g transform="translate('+ex+','+ey+')">'+edgeInner+'</g>');
+    }
+
+    // 7. Legend
+    const leg=canvas.querySelector(".legend");
+    if(leg){
+      const lr=leg.getBoundingClientRect();
+      if(lr.width>0&&lr.height>0)parts.push(rectAttr(leg,lr));
+      leg.querySelectorAll(".swatch").forEach(sw=>{
+        const sr=sw.getBoundingClientRect();
+        const cs=getComputedStyle(sw);
+        const col=parseColor(cs.borderTopWidth!=="0px"&&cs.borderTopColor?cs.borderTopColor:cs.backgroundColor);
+        const dashed=(cs.borderTopStyle||"").includes("dashed")||(sw.className||"").includes("dashed");
+        const cy=round((sr.top+sr.bottom)/2-oy);
+        parts.push('<line x1="'+round(sr.left-ox)+'" y1="'+cy+'" x2="'+round(sr.right-ox)+'" y2="'+cy+'" stroke="'+(col.color==="none"?"#86868b":col.color)+'" stroke-width="2"'+(dashed?' stroke-dasharray="4,3"':'')+' stroke-linecap="round"/>');
+      });
+      leg.querySelectorAll(".legend-item").forEach(el=>emitText(el));
+    }
+
+    // 8. Header, card text, diamond text, footer
+    canvas.querySelectorAll(".title, .subtitle, .card-title, .card-sub, .diamond-text, .terminal, .footer").forEach(el=>{
+      if(el.classList.contains("terminal")&&el.children.length>0)return;
+      emitText(el);
+    });
+
+    // 9. Edge labels
+    canvas.querySelectorAll(".edge-label, .edge-label-box").forEach(el=>{
+      const r=el.getBoundingClientRect();
+      if(r.width<=0||r.height<=0)return;
+      parts.push(rectAttr(el,r,null,true));
+      emitText(el,(r.left+r.right)/2-ox,"middle");
+    });
+
+    const svg='<?xml version="1.0" encoding="UTF-8"?>\n'
+      +'<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">\n'
+      +(defs.length?'<defs>'+defs.join("")+'</defs>\n':'')
+      +parts.join("\n")+'\n</svg>\n';
+    const holder=document.createElement("script");
+    holder.id="zhitu-exported-svg";
+    holder.type="application/json";
+    holder.textContent=JSON.stringify({svg:svg,width:W,height:H});
+    document.body.appendChild(holder);
+  }
+  if(document.readyState==="complete")setTimeout(emitSvg,120);
+  else window.addEventListener("load",()=>setTimeout(emitSvg,120));
+})();
+</script>
+"""
+
+
+def export_svg(
+    browser: str,
+    html_path: pathlib.Path,
+    out_svg: pathlib.Path,
+    w: int,
+    h: int,
+    profile_dir: pathlib.Path | None = None,
+) -> None:
+    out_svg.parent.mkdir(parents=True, exist_ok=True)
+    raw_html = html_path.read_text(encoding="utf-8")
+    svg_html_text = raw_html.replace("</body>", f"{_SVG_EXPORTER_JS}\n</body>", 1) if "</body>" in raw_html else raw_html + _SVG_EXPORTER_JS
+    svg_tmp = html_path.with_name(html_path.stem + "-svg.html")
+    svg_tmp.write_text(svg_html_text, encoding="utf-8")
+    cmd = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        *sandbox_flags(),
+        "--hide-scrollbars",
+        f"--window-size={w},{max(h, 1600)}",
+        "--virtual-time-budget=3000",
+        "--dump-dom",
+    ]
+    if profile_dir is not None:
+        cmd.append(f"--user-data-dir={profile_dir}")
+    cmd.append(svg_tmp.resolve().as_uri())
+    try:
+        res = run_browser_cmd(cmd, timeout=30, retries=1)
+    finally:
+        if svg_tmp.exists():
+            svg_tmp.unlink()
+    if res.returncode != 0:
+        raise RuntimeError(f"SVG export dump-dom failed: {res.stderr.strip()}")
+    m = re.search(r'<script[^>]*id="zhitu-exported-svg"[^>]*>(.*?)</script>', res.stdout, re.S)
+    if not m:
+        raise RuntimeError("SVG export failed: serializer did not emit #zhitu-exported-svg")
+    payload = json.loads(m.group(1))
+    svg_text = payload["svg"]
+    out_svg.write_text(svg_text, encoding="utf-8")
+    print(f"OK [svg {payload.get('width', w)}x{payload.get('height', h)}] -> {out_svg} ({out_svg.stat().st_size} bytes)")
+
+
 def export_pdf(
     browser: str,
     html_path: pathlib.Path,
@@ -393,6 +679,8 @@ def render_one_style(
             screenshot_html(browser, audit_html, args.out, w, h, args.scale, profile_dir=td_path / "prof-single")
             if args.pdf:
                 export_pdf(browser, audit_html, args.out.with_suffix(".pdf"), w, h, profile_dir=td_path / "prof-single-pdf")
+            if args.svg:
+                export_svg(browser, audit_html, args.out.with_suffix(".svg"), w, h, profile_dir=td_path / "prof-single-svg")
             return 0
 
         emitted: dict[str, pathlib.Path] = {}
@@ -405,11 +693,15 @@ def render_one_style(
             tasks.append(("png", tmp_html, out_png, td_path / f"prof-png-{idx}"))
             if args.pdf:
                 tasks.append(("pdf", tmp_html, out_dir / f"{base}-{mode}.pdf", td_path / f"prof-pdf-{idx}"))
+            if args.svg:
+                tasks.append(("svg", tmp_html, out_dir / f"{base}-{mode}.svg", td_path / f"prof-svg-{idx}"))
 
         def run_one(t: tuple[str, pathlib.Path, pathlib.Path, pathlib.Path]) -> None:
             kind, src_h, dst_p, prof = t
             if kind == "png":
                 screenshot_html(browser, src_h, dst_p, w, h, args.scale, profile_dir=prof)
+            elif kind == "svg":
+                export_svg(browser, src_h, dst_p, w, h, profile_dir=prof)
             else:
                 export_pdf(browser, src_h, dst_p, w, h, profile_dir=prof)
 
@@ -439,6 +731,7 @@ def main() -> int:
     ap.add_argument("--scale", "-s", type=int, default=2, help="Device scale factor (default: 2)")
     ap.add_argument("--jobs", "-j", type=int, default=min(3, os.cpu_count() or 2), help="Concurrent browser renders (default: min(3, CPUs))")
     ap.add_argument("--pdf", action="store_true", help="Also export vector PDF (on-demand)")
+    ap.add_argument("--svg", action="store_true", help="Also export pure vector SVG (on-demand, default off)")
     ap.add_argument("--html", action="store_true", help="Also emit interactive pan/zoom Light/Dark HTML viewer (on-demand)")
     ap.add_argument("--strict", action="store_true", help="Treat all runtime WARN as ERROR")
     ap.add_argument("--allow-crossings", action="store_true", help="Allow W-EDGE-CROSS as WARN instead of blocking")
